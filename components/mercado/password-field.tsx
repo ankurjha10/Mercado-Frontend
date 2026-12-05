@@ -2,9 +2,9 @@
 
 import { useState, type ComponentProps } from 'react'
 import { EyeIcon, EyeSlashIcon } from '@heroicons/react/24/outline'
-import { Button } from '@astryxdesign/core/Button'
 import { Icon } from '@astryxdesign/core/Icon'
-import { HStack } from '@astryxdesign/core/Layout'
+import { IconButton } from '@astryxdesign/core/IconButton'
+import { InputGroup } from '@astryxdesign/core/InputGroup'
 import { TextInput } from '@astryxdesign/core/TextInput'
 
 type FieldStatus = ComponentProps<typeof TextInput>['status']
@@ -27,25 +27,30 @@ export function PasswordField({
   const [isVisible, setIsVisible] = useState(false)
 
   return (
-    <HStack gap={2} vAlign="end">
+    <InputGroup
+      label={label}
+      description={description}
+      status={status}
+      isRequired
+      style={{ width: '100%' }}
+    >
       <TextInput
         label={label}
+        isLabelHidden
         type={isVisible ? 'text' : 'password'}
         value={value}
         onChange={onChange}
-        status={status}
-        description={description}
         autoComplete={autoComplete}
         isRequired
         width="fill"
       />
-      <Button
+      <IconButton
         label={isVisible ? 'Hide password' : 'Show password'}
         variant="ghost"
+        size="sm"
         icon={<Icon icon={isVisible ? EyeSlashIcon : EyeIcon} />}
-        isIconOnly
         onClick={() => setIsVisible((visible) => !visible)}
       />
-    </HStack>
+    </InputGroup>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
@@ -79,6 +80,14 @@ export function SellerProfilePage() {
           hasProfile || isMissingProfile
             ? 'Keep your store details accurate. Customers see this information on your listings.'
             : undefined
+        }
+        actions={
+          profile ? (
+            <Badge
+              label={profile.isVerified ? 'Verified store' : 'Pending verification'}
+              variant={profile.isVerified ? 'success' : 'warning'}
+            />
+          ) : undefined
         }
       />
       <ApiErrorBanner error={loadError} />

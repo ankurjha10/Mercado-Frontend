@@ -2,11 +2,12 @@
 
 import { useDeferredValue, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { MagnifyingGlassIcon } from '@heroicons/react/24/outline'
+import { MagnifyingGlassIcon, ShoppingBagIcon } from '@heroicons/react/24/outline'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Grid } from '@astryxdesign/core/Grid'
+import { Icon } from '@astryxdesign/core/Icon'
 import { HStack, VStack } from '@astryxdesign/core/Layout'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { Selector } from '@astryxdesign/core/Selector'
@@ -15,6 +16,7 @@ import { Tab, TabList } from '@astryxdesign/core/TabList'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useCategories, useProducts } from '@/lib/queries'
+import { useSession } from '@/lib/session'
 import type { ProductSummary } from '@/lib/types'
 import { ApiErrorBanner } from './api-error-banner'
 import { ProductCard } from './product-card'
@@ -52,8 +54,9 @@ export function StorefrontHome() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const { session } = useSession()
 
-  const { data: products, error: productsError, isLoading } = useProducts()
+  const { data: products, error: productsError, isLoading, mutate } = useProducts()
   const { data: categories, error: categoriesError } = useCategories()
 
   const initialCategory = searchParams.get('category') || ALL_CATEGORIES
@@ -122,7 +125,8 @@ export function StorefrontHome() {
     return visibleProducts.slice(start, start + PAGE_SIZE)
   }, [visibleProducts, currentPage])
 
-  const hasNoCatalog = !isLoading && !productsError && (products?.length ?? 0) === 0
+  const hasCatalog = (products?.length ?? 0) > 0
+  const hasNoCatalog = !isLoading && !productsError && !hasCatalog
   const hasFilters = activeCategory !== ALL_CATEGORIES || query.trim() !== '' || sort !== 'featured'
 
   function handleCategoryChange(nextCategory: string) {
@@ -159,46 +163,33 @@ export function StorefrontHome() {
 
   return (
     <VStack gap={6}>
-      <Card padding={8}>
-        <VStack gap={3} maxWidth={720}>
-          <Text type="supporting" color="secondary" weight="semibold">
-            New season collections
+      <HStack justify="between" vAlign="end" gap={4} wrap="wrap">
+        <VStack gap={1}>
+          <Heading level={1}>Shop Mercado</Heading>
+          <Text type="supporting" color="secondary">
+            Browse products from verified sellers across every category.
           </Text>
-          <Heading level={1}>Mercado collections, delivered to your door</Heading>
-          <Text color="secondary">
-            Browse every category in one place, compare prices, and check out in a few taps.
-          </Text>
-          <HStack>
-            <Button label="Shop all products" variant="primary" href="#catalog" />
-          </HStack>
         </VStack>
-      </Card>
+        {isLoading ? (
+          <Text type="supporting" color="secondary">
+            Loading products…
+          </Text>
+        ) : hasCatalog ? (
+          <Text type="supporting" color="secondary" aria-live="polite">
+            {`${visibleProducts.length} ${visibleProducts.length === 1 ? 'product' : 'products'}`}
+          </Text>
+        ) : null}
+      </HStack>
 
       <ApiErrorBanner error={productsError ?? categoriesError} />
 
-      <section id="catalog" aria-labelledby="catalog-heading">
-        <VStack gap={4}>
-          <HStack justify="between" vAlign="end" gap={4}>
-            <Heading level={2} id="catalog-heading">
-              All products
-            </Heading>
-            <Text type="supporting" color="secondary" aria-live="polite">
-              {isLoading ? 'Loading products…' : `${visibleProducts.length} shown`}
-            </Text>
-          </HStack>
-
-          <TabList value={activeCategory} onChange={handleCategoryChange} overflow="scroll" layout="hug">
-            <Tab value={ALL_CATEGORIES} label="All" />
-            {categoryNames.map((name) => (
-              <Tab key={name} value={name} label={name} />
-            ))}
-          </TabList>
-
-          <HStack gap={3} vAlign="end" wrap="wrap">
+      {isLoading || hasCatalog ? (
+        <VStack gap={3}>
+          <div className="mercado-search-toolbar">
             <TextInput
               label="Search products"
               isLabelHidden
-              placeholder="Search by product name or category"
+              placeholder="Search products or categories"
               startIcon={MagnifyingGlassIcon}
               value={query}
               onChange={handleQueryChange}
@@ -211,53 +202,75 @@ export function StorefrontHome() {
               options={SORT_OPTIONS}
               value={sort}
               onChange={handleSortChange}
-              width={220}
+              width="fill"
             />
-          </HStack>
+          </div>
 
-          {isLoading ? (
-            <Grid columns={{ minWidth: 240 }} gap={5}>
-              {Array.from({ length: 8 }, (_, index) => (
-                <Skeleton key={index} height={320} />
+          {categoryNames.length > 0 ? (
+            <TabList value={activeCategory} onChange={handleCategoryChange} overflow="scroll" layout="hug">
+              <Tab value={ALL_CATEGORIES} label="All" />
+              {categoryNames.map((name) => (
+                <Tab key={name} value={name} label={name} />
               ))}
-            </Grid>
-          ) : pagedProducts.length > 0 ? (
-            <VStack gap={5}>
-              <Grid columns={{ minWidth: 240 }} gap={5}>
-                {pagedProducts.map((product) => (
-                  <ProductCard key={product.productId} product={product} />
-                ))}
-              </Grid>
-              {visibleProducts.length > PAGE_SIZE ? (
-                <HStack justify="center">
-                  <Pagination
-                    page={currentPage}
-                    onChange={handlePageChange}
-                    totalItems={visibleProducts.length}
-                    pageSize={PAGE_SIZE}
-                  />
-                </HStack>
-              ) : null}
-            </VStack>
-          ) : (
-            <EmptyState
-              title={hasNoCatalog ? 'No products yet' : 'No products match your filters'}
-              description={
-                productsError
-                  ? 'Products will appear here once the Mercado API is reachable.'
-                  : hasNoCatalog
-                    ? 'Check back soon, new items are on the way.'
-                    : 'Try a different category or search term.'
-              }
-              actions={
-                hasFilters && !hasNoCatalog ? (
-                  <Button label="Clear filters" variant="secondary" onClick={clearFilters} />
-                ) : undefined
-              }
-            />
-          )}
+            </TabList>
+          ) : null}
         </VStack>
-      </section>
+      ) : null}
+
+      {isLoading ? (
+        <Grid columns={{ minWidth: 230 }} gap={5}>
+          {Array.from({ length: 8 }, (_, index) => (
+            <Skeleton key={index} height={320} />
+          ))}
+        </Grid>
+      ) : pagedProducts.length > 0 ? (
+        <VStack gap={5}>
+          <Grid columns={{ minWidth: 230 }} gap={5}>
+            {pagedProducts.map((product) => (
+              <ProductCard key={product.productId} product={product} />
+            ))}
+          </Grid>
+          {visibleProducts.length > PAGE_SIZE ? (
+            <HStack justify="center">
+              <Pagination
+                page={currentPage}
+                onChange={handlePageChange}
+                totalItems={visibleProducts.length}
+                pageSize={PAGE_SIZE}
+              />
+            </HStack>
+          ) : null}
+        </VStack>
+      ) : (
+        <Card padding={8}>
+          <EmptyState
+            icon={<Icon icon={ShoppingBagIcon} size="lg" />}
+            title={hasNoCatalog ? 'No products yet' : 'No products match your filters'}
+            description={
+              productsError
+                ? 'Products will appear here once the Mercado API is reachable.'
+                : hasNoCatalog
+                  ? 'Sellers have not listed any products yet. Check back soon or refresh.'
+                  : 'Try a different category or search term.'
+            }
+            actions={
+              hasFilters && !hasNoCatalog ? (
+                <Button label="Clear filters" variant="secondary" onClick={clearFilters} />
+              ) : session?.role === 'SELLER' ? (
+                <Button label="Add a product" variant="primary" href="/seller/products" />
+              ) : (
+                <Button
+                  label="Refresh catalog"
+                  variant="secondary"
+                  clickAction={async () => {
+                    await mutate()
+                  }}
+                />
+              )
+            }
+          />
+        </Card>
+      )}
     </VStack>
   )
 }

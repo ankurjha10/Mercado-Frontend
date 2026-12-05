@@ -3,13 +3,12 @@
 import { useMemo, useState } from 'react'
 import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { AlertDialog } from '@astryxdesign/core/AlertDialog'
-import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Icon } from '@astryxdesign/core/Icon'
 import { Link } from '@astryxdesign/core/Link'
-import { HStack, VStack } from '@astryxdesign/core/Layout'
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Layout'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { Selector } from '@astryxdesign/core/Selector'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
@@ -155,29 +154,29 @@ export function SellerProducts() {
       />
 
       <ApiErrorBanner error={error} />
-      {sellerProducts?.isCatalogFallback ? (
-        <Banner
-          status="info"
-          title="Showing public marketplace catalog"
-          description="A seller-specific products endpoint is not available on the API yet, so all marketplace products are listed here."
-        />
-      ) : null}
 
       <Card padding={5}>
         <VStack gap={4}>
+          {sellerProducts?.isCatalogFallback ? (
+            <Text type="supporting" color="secondary">
+              Showing public catalog listings (no seller-scoped products endpoint on API yet).
+            </Text>
+          ) : null}
           <HStack gap={3} vAlign="end" wrap="wrap">
-            <TextInput
-              label="Search products"
-              isLabelHidden
-              placeholder="Search by product name"
-              value={query}
-              onChange={(value) => {
-                setQuery(value)
-                setPage(1)
-              }}
-              hasClear
-              width="fill"
-            />
+            <StackItem size="fill">
+              <TextInput
+                label="Search products"
+                isLabelHidden
+                placeholder="Search by product name"
+                value={query}
+                onChange={(value) => {
+                  setQuery(value)
+                  setPage(1)
+                }}
+                hasClear
+                width="fill"
+              />
+            </StackItem>
             <Selector
               label="Category"
               isLabelHidden

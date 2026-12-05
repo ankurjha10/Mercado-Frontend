@@ -64,94 +64,98 @@ export function OrdersPage() {
   }, [filteredOrders, currentPage])
 
   return (
-    <VStack gap={6}>
+    <VStack gap={5} maxWidth={920}>
       <PageHeading
         title="My orders"
-        description="Track shipments, review past purchases, and cancel orders that have not shipped."
+        description="Track shipments, review past purchases, and cancel orders before they ship."
       />
 
       <ApiErrorBanner error={error} />
 
-      <HStack gap={3} justify="between" vAlign="end" wrap="wrap">
-        <TabList
-          value={filter}
-          onChange={(value) => {
-            setFilter(value as OrderStatusFilter)
-            setPage(1)
-          }}
-          overflow="scroll"
-          layout="hug"
-        >
-          {ORDER_STATUS_FILTERS.map((status) => (
-            <Tab
-              key={status}
-              value={status}
-              label={status === 'ALL' ? 'All' : ORDER_STATUS_META[status].label}
-            />
-          ))}
-        </TabList>
-        <TextInput
-          label="Search orders"
-          isLabelHidden
-          placeholder="Search by order # or item"
-          startIcon={MagnifyingGlassIcon}
-          value={query}
-          onChange={(value) => {
-            setQuery(value)
-            setPage(1)
-          }}
-          hasClear
-          width={280}
-        />
-      </HStack>
-
-      {isLoading ? (
-        <VStack gap={4}>
-          <Skeleton height={120} />
-          <Skeleton height={120} />
-        </VStack>
-      ) : !orders || orders.length === 0 ? (
+      {!isLoading && (!orders || orders.length === 0) ? (
         <EmptyState
           title="No orders yet"
           description="When you place an order it will appear here."
           actions={<Button label="Start shopping" variant="primary" href="/" />}
         />
-      ) : filteredOrders.length === 0 ? (
-        <EmptyState
-          title="No matching orders"
-          description="Try another status tab or search term."
-          actions={
-            <Button
-              label="Clear filters"
-              variant="secondary"
-              onClick={() => {
-                setFilter('ALL')
-                setQuery('')
-                setPage(1)
-              }}
-            />
-          }
-        />
       ) : (
         <VStack gap={4}>
-          {pagedOrders.map((order) => (
-            <OrderSummaryRow
-              key={order.orderId}
-              order={order}
-              onViewDetails={() => setDetailOrderId(order.orderId)}
-              onRequestCancel={() => setCancelOrderId(order.orderId)}
+          <HStack gap={3} justify="between" vAlign="center" wrap="wrap">
+            <TabList
+              value={filter}
+              onChange={(value) => {
+                setFilter(value as OrderStatusFilter)
+                setPage(1)
+              }}
+              overflow="scroll"
+              layout="hug"
+            >
+              {ORDER_STATUS_FILTERS.map((status) => (
+                <Tab
+                  key={status}
+                  value={status}
+                  label={status === 'ALL' ? 'All' : ORDER_STATUS_META[status].label}
+                />
+              ))}
+            </TabList>
+            <TextInput
+              label="Search orders"
+              isLabelHidden
+              placeholder="Search order # or item"
+              startIcon={MagnifyingGlassIcon}
+              value={query}
+              onChange={(value) => {
+                setQuery(value)
+                setPage(1)
+              }}
+              hasClear
+              width={260}
             />
-          ))}
-          {filteredOrders.length > PAGE_SIZE ? (
-            <HStack justify="center">
-              <Pagination
-                page={currentPage}
-                onChange={setPage}
-                totalItems={filteredOrders.length}
-                pageSize={PAGE_SIZE}
-              />
-            </HStack>
-          ) : null}
+          </HStack>
+
+          {isLoading ? (
+            <VStack gap={4}>
+              <Skeleton height={120} />
+              <Skeleton height={120} />
+            </VStack>
+          ) : filteredOrders.length === 0 ? (
+            <EmptyState
+              title="No matching orders"
+              description="Try another status tab or search term."
+              actions={
+                <Button
+                  label="Clear filters"
+                  variant="secondary"
+                  onClick={() => {
+                    setFilter('ALL')
+                    setQuery('')
+                    setPage(1)
+                  }}
+                />
+              }
+            />
+          ) : (
+            <VStack gap={4}>
+              {pagedOrders.map((order) => (
+                <OrderSummaryRow
+                  key={order.orderId}
+                  order={order}
+                  onViewDetails={() => setDetailOrderId(order.orderId)}
+                  onRequestCancel={() => setCancelOrderId(order.orderId)}
+                />
+              ))}
+              {filteredOrders.length > PAGE_SIZE ? (
+                <HStack justify="center">
+                  <Pagination
+                    page={currentPage}
+                    onChange={setPage}
+                    totalItems={filteredOrders.length}
+                    pageSize={PAGE_SIZE}
+                  />
+                </HStack>
+              ) : null}
+            </VStack>
+          )}
         </VStack>
       )}
 

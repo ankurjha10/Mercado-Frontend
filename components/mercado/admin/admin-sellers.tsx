@@ -5,13 +5,13 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Avatar } from '@astryxdesign/core/Avatar'
 import { AlertDialog } from '@astryxdesign/core/AlertDialog'
 import { Badge } from '@astryxdesign/core/Badge'
-import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
 import { Divider } from '@astryxdesign/core/Divider'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { HStack, VStack } from '@astryxdesign/core/Layout'
+import { MetadataList, MetadataListItem } from '@astryxdesign/core/MetadataList'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { Table, pixel, proportional, type TableColumn } from '@astryxdesign/core/Table'
@@ -267,10 +267,12 @@ function SellerDetailDialog({ sellerId, onClose }: { sellerId: string | null; on
                   <Badge label="Pending" variant="warning" />
                 )}
               </HStack>
-              <DetailRow label="Owner" value={seller.ownerName || '—'} />
-              <DetailRow label="Owner email" value={seller.ownerEmail || '—'} />
-              <DetailRow label="Phone" value={seller.phoneNumber || '—'} />
-              <DetailRow label="GST number" value={seller.gstNumber || '—'} />
+              <MetadataList columns="single">
+                <MetadataListItem label="Owner">{seller.ownerName || '—'}</MetadataListItem>
+                <MetadataListItem label="Owner email">{seller.ownerEmail || '—'}</MetadataListItem>
+                <MetadataListItem label="Phone">{seller.phoneNumber || '—'}</MetadataListItem>
+                <MetadataListItem label="GST number">{seller.gstNumber || '—'}</MetadataListItem>
+              </MetadataList>
               <Divider />
               <VStack gap={1}>
                 <Text type="supporting" color="secondary">
@@ -278,9 +280,7 @@ function SellerDetailDialog({ sellerId, onClose }: { sellerId: string | null; on
                 </Text>
                 <Text>{seller.storeDescription || 'No description provided.'}</Text>
               </VStack>
-              {seller.isVerified ? (
-                <Banner status="success" title="This store is verified" />
-              ) : (
+              {seller.isVerified ? null : (
                 <Button label="Verify seller" variant="primary" onClick={() => setIsConfirmOpen(true)} />
               )}
             </VStack>
@@ -299,14 +299,5 @@ function SellerDetailDialog({ sellerId, onClose }: { sellerId: string | null; on
         onAction={verifySeller}
       />
     </>
-  )
-}
-
-function DetailRow({ label, value }: { label: string; value: string }) {
-  return (
-    <HStack justify="between" vAlign="center" gap={3}>
-      <Text color="secondary">{label}</Text>
-      <Text maxLines={1}>{value}</Text>
-    </HStack>
   )
 }

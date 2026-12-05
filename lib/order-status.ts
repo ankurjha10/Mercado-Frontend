@@ -19,6 +19,29 @@ export type OrderStatusFilter = (typeof ORDER_STATUS_FILTERS)[number]
 
 const CANCELLABLE_STATUSES: readonly OrderStatus[] = ['PENDING', 'PROCESSING']
 
+const SELLER_NEXT_STATUSES: Record<OrderStatus, readonly OrderStatus[]> = {
+  PENDING: ['PENDING', 'PROCESSING', 'SHIPPED', 'CANCELLED'],
+  PROCESSING: ['PROCESSING', 'SHIPPED', 'CANCELLED'],
+  SHIPPED: ['SHIPPED', 'DELIVERED', 'RETURNED'],
+  DELIVERED: ['DELIVERED', 'RETURNED'],
+  CANCELLED: ['CANCELLED'],
+  RETURNED: ['RETURNED'],
+}
+
+export function normalizeOrderStatus(value: unknown): OrderStatus | null {
+  if (typeof value !== 'string') return null
+  const upper = value.toUpperCase() as OrderStatus
+  return ORDER_STATUSES.includes(upper) ? upper : null
+}
+
 export function canCancelOrder(status: OrderStatus) {
   return CANCELLABLE_STATUSES.includes(status)
+}
+
+export function getAllowedSellerStatuses(status: OrderStatus): readonly OrderStatus[] {
+  return SELLER_NEXT_STATUSES[status] ?? ORDER_STATUSES
+}
+
+export function isTerminalOrderStatus(status: OrderStatus) {
+  return status === 'CANCELLED' || status === 'RETURNED'
 }

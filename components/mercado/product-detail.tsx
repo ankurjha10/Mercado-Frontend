@@ -3,14 +3,14 @@
 import { useState } from 'react'
 import { MinusIcon, PlusIcon, ShoppingBagIcon } from '@heroicons/react/24/outline'
 import { Badge, type BadgeVariant } from '@astryxdesign/core/Badge'
+import { BreadcrumbItem, Breadcrumbs } from '@astryxdesign/core/Breadcrumbs'
 import { Button } from '@astryxdesign/core/Button'
-import { Card } from '@astryxdesign/core/Card'
+import { Divider } from '@astryxdesign/core/Divider'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
 import { IconButton } from '@astryxdesign/core/IconButton'
-import { Link } from '@astryxdesign/core/Link'
-import { HStack, VStack } from '@astryxdesign/core/Layout'
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Layout'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { Heading, Text } from '@astryxdesign/core/Text'
 import { useCartActions } from '@/lib/cart-actions'
@@ -32,8 +32,8 @@ export function ProductDetail({ productId }: { productId: string }) {
 
   if (isLoading) {
     return (
-      <Grid columns={{ minWidth: 360 }} gap={8}>
-        <Skeleton height={480} />
+      <Grid columns={{ minWidth: 340 }} gap={8}>
+        <Skeleton height={460} />
         <VStack gap={4}>
           <Skeleton height={32} />
           <Skeleton height={20} />
@@ -69,79 +69,73 @@ export function ProductDetail({ productId }: { productId: string }) {
   const selectedQuantity = Math.min(quantity, maxQuantity)
 
   return (
-    <VStack gap={6}>
-      <HStack gap={2} vAlign="center">
-        <Link href="/">
-          <Text type="supporting" color="secondary">
-            Shop
-          </Text>
-        </Link>
-        <Text type="supporting" color="secondary">
-          /
-        </Text>
-        <Link href={`/?category=${encodeURIComponent(product.categoryName)}`}>
-          <Text type="supporting" color="secondary">
-            {product.categoryName}
-          </Text>
-        </Link>
-      </HStack>
+    <VStack gap={5}>
+      <Breadcrumbs variant="supporting">
+        <BreadcrumbItem href="/">Shop</BreadcrumbItem>
+        <BreadcrumbItem href={`/?category=${encodeURIComponent(product.categoryName)}`}>
+          {product.categoryName}
+        </BreadcrumbItem>
+        <BreadcrumbItem isCurrent>{product.productName}</BreadcrumbItem>
+      </Breadcrumbs>
 
-      <Grid columns={{ minWidth: 360 }} gap={8}>
+      <Grid columns={{ minWidth: 340 }} gap={8}>
         <ProductImage src={product.productImage} alt={product.productName} />
 
         <VStack gap={4}>
-          <Badge label={product.categoryName} variant="neutral" />
-          <Heading level={1}>{product.productName}</Heading>
-          <HStack gap={3} vAlign="center">
-            <Text size="lg" weight="semibold">
-              {formatPrice(product.productPrice)}
-            </Text>
-            <Badge
-              label={
-                stockStatus === 'Low Stock'
-                  ? `Only ${product.productStock} left`
-                  : stockStatus
-              }
-              variant={STOCK_BADGE_VARIANT[stockStatus]}
-            />
-          </HStack>
+          <VStack gap={2}>
+            <Heading level={1}>{product.productName}</Heading>
+            <HStack gap={3} vAlign="center">
+              <Text size="lg" weight="semibold">
+                {formatPrice(product.productPrice)}
+              </Text>
+              <Badge
+                label={
+                  stockStatus === 'Low Stock'
+                    ? `Only ${product.productStock} left`
+                    : stockStatus
+                }
+                variant={STOCK_BADGE_VARIANT[stockStatus]}
+              />
+            </HStack>
+          </VStack>
+
           <Text color="secondary">{product.productDescription}</Text>
 
-          <Card padding={5}>
-            <VStack gap={4}>
-              <HStack justify="between" vAlign="center">
-                <Text weight="semibold">Quantity</Text>
-                <HStack gap={2} vAlign="center">
-                  <IconButton
-                    label="Decrease quantity"
-                    variant="secondary"
-                    icon={<Icon icon={MinusIcon} />}
-                    isDisabled={isOutOfStock || selectedQuantity <= 1}
-                    onClick={() => setQuantity(Math.max(1, selectedQuantity - 1))}
-                  />
-                  <Text weight="semibold" aria-live="polite">
-                    {isOutOfStock ? 0 : selectedQuantity}
-                  </Text>
-                  <IconButton
-                    label="Increase quantity"
-                    variant="secondary"
-                    icon={<Icon icon={PlusIcon} />}
-                    isDisabled={isOutOfStock || selectedQuantity >= maxQuantity}
-                    onClick={() => setQuantity(Math.min(maxQuantity, selectedQuantity + 1))}
-                  />
-                </HStack>
-              </HStack>
+          <Divider />
+
+          <HStack gap={3} vAlign="center" wrap="wrap">
+            <HStack gap={2} vAlign="center">
+              <IconButton
+                label="Decrease quantity"
+                variant="secondary"
+                icon={<Icon icon={MinusIcon} />}
+                isDisabled={isOutOfStock || selectedQuantity <= 1}
+                onClick={() => setQuantity(Math.max(1, selectedQuantity - 1))}
+              />
+              <Text weight="semibold" aria-live="polite">
+                {isOutOfStock ? 0 : selectedQuantity}
+              </Text>
+              <IconButton
+                label="Increase quantity"
+                variant="secondary"
+                icon={<Icon icon={PlusIcon} />}
+                isDisabled={isOutOfStock || selectedQuantity >= maxQuantity}
+                onClick={() => setQuantity(Math.min(maxQuantity, selectedQuantity + 1))}
+              />
+            </HStack>
+            <StackItem size="fill">
               <Button
                 label={isOutOfStock ? 'Out of stock' : 'Add to cart'}
                 variant="primary"
+                width="fill"
                 icon={<Icon icon={ShoppingBagIcon} />}
                 isDisabled={isOutOfStock}
                 clickAction={() =>
                   addToCart(product.productId, product.productName, selectedQuantity)
                 }
               />
-            </VStack>
-          </Card>
+            </StackItem>
+          </HStack>
         </VStack>
       </Grid>
     </VStack>

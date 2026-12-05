@@ -9,6 +9,15 @@
 html,
 body {
   min-height: 100%;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Override Astryx theme font tokens (unlayered beats @layer astryx-theme). */
+[data-astryx-theme='neutral'],
+[data-astryx-theme='neutral'] :scope {
+  --font-family-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-family-heading: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
 /* Added briefly on theme or mode change so the whole page eases into the new look. */
@@ -38,4 +47,125 @@ body {
   margin: 0;
   background: var(--color-background-body);
   color: var(--color-text-primary);
+  font-family: var(--font-family-body);
+}
+
+.mercado-page-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-background-body);
+}
+
+.mercado-main {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: var(--spacing-6);
+  box-sizing: border-box;
+}
+
+.mercado-footer {
+  width: 100%;
+  border-top: 1px solid var(--color-border);
+  background: var(--color-background-surface);
+}
+
+.mercado-footer-inner {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding: var(--spacing-4) var(--spacing-6);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-4);
+  flex-wrap: wrap;
+  box-sizing: border-box;
+}
+
+.mercado-search-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: var(--spacing-3);
+  align-items: center;
+  width: 100%;
+}
+
+.mercado-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--color-text-primary);
+}
+
+.mercado-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  flex-shrink: 0;
+}
+
+.mercado-brand-wordmark {
+  font-family: var(--font-family-heading);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1;
+}
+
+.mercado-nav-shell {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--color-background-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mercado-nav-inner {
+  max-width: 1200px;
+  margin-inline: auto;
+  padding-inline: var(--spacing-6);
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.mercado-avatar-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-background-card);
+  color: var(--color-text-primary);
+  padding: 3px 8px 3px 4px;
+  border-radius: 9999px;
+  cursor: pointer;
+  font: inherit;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.mercado-avatar-trigger:hover {
+  background: var(--color-overlay-hover);
+  border-color: var(--color-border-emphasized);
+}
+
+@media (max-width: 719px) {
+  .mercado-nav-inner,
+  .mercado-main,
+  .mercado-footer-inner {
+    padding-inline: var(--spacing-4);
+  }
+
+  .mercado-search-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

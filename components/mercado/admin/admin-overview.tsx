@@ -1,6 +1,6 @@
 'use client'
 
-import { Badge } from '@astryxdesign/core/Badge'
+import { Avatar } from '@astryxdesign/core/Avatar'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { Divider } from '@astryxdesign/core/Divider'
@@ -19,7 +19,6 @@ export function AdminOverview() {
   const products = useProducts()
   const categories = useCategories()
 
-  const isLoading = [users, sellers, products, categories].some((query) => query.isLoading)
   const error = [users, sellers, products, categories].map((query) => query.error).find(Boolean)
   const pendingSellers = (sellers.data ?? []).filter((seller) => !seller.isVerified)
 
@@ -30,20 +29,39 @@ export function AdminOverview() {
       <ApiErrorBanner error={error} />
 
       <Grid columns={{ minWidth: 200 }} gap={4}>
-        {isLoading ? (
-          Array.from({ length: 5 }, (_, index) => <Skeleton key={index} height={132} />)
+        {users.isLoading ? (
+          <Skeleton height={124} />
         ) : (
-          <>
-            <PortalStatCard label="Total users" value={users.data?.length ?? 0} />
-            <PortalStatCard label="Total sellers" value={sellers.data?.length ?? 0} />
-            <PortalStatCard
-              label="Pending verifications"
-              value={pendingSellers.length}
-              supporting="Sellers waiting for review"
-            />
-            <PortalStatCard label="Total products" value={products.data?.length ?? 0} />
-            <PortalStatCard label="Total categories" value={categories.data?.length ?? 0} />
-          </>
+          <PortalStatCard label="Total users" value={users.data?.length ?? 0} href="/admin/users" />
+        )}
+        {sellers.isLoading ? (
+          <Skeleton height={124} />
+        ) : (
+          <PortalStatCard label="Total sellers" value={sellers.data?.length ?? 0} href="/admin/sellers" />
+        )}
+        {sellers.isLoading ? (
+          <Skeleton height={124} />
+        ) : (
+          <PortalStatCard
+            label="Pending verifications"
+            value={pendingSellers.length}
+            supporting="Waiting for review"
+            href="/admin/sellers"
+          />
+        )}
+        {products.isLoading ? (
+          <Skeleton height={124} />
+        ) : (
+          <PortalStatCard label="Total products" value={products.data?.length ?? 0} href="/admin/products" />
+        )}
+        {categories.isLoading ? (
+          <Skeleton height={124} />
+        ) : (
+          <PortalStatCard
+            label="Total categories"
+            value={categories.data?.length ?? 0}
+            href="/admin/categories"
+          />
         )}
       </Grid>
 
@@ -64,21 +82,26 @@ export function AdminOverview() {
             <VStack gap={3}>
               {pendingSellers.slice(0, 5).map((seller) => (
                 <HStack key={seller.sellerId} justify="between" vAlign="center" gap={3}>
-                  <VStack gap={0}>
-                    <Text weight="semibold">{seller.storeName}</Text>
-                    <Text type="supporting" color="secondary">
-                      {`${seller.ownerName} · ${seller.ownerEmail}`}
-                    </Text>
-                  </VStack>
                   <HStack gap={3} vAlign="center">
-                    <Badge label="Pending" variant="warning" />
-                    <Button
-                      label="Review"
-                      variant="secondary"
+                    <Avatar
+                      name={seller.storeName}
+                      src={seller.storeLogoUrl ?? undefined}
                       size="sm"
-                      href={`/admin/sellers?sellerId=${encodeURIComponent(seller.sellerId)}`}
+                      tooltip={false}
                     />
+                    <VStack gap={0}>
+                      <Text weight="semibold">{seller.storeName}</Text>
+                      <Text type="supporting" color="secondary">
+                        {[seller.ownerName, seller.ownerEmail].filter(Boolean).join(' · ') || '—'}
+                      </Text>
+                    </VStack>
                   </HStack>
+                  <Button
+                    label="Review"
+                    variant="secondary"
+                    size="sm"
+                    href={`/admin/sellers?sellerId=${encodeURIComponent(seller.sellerId)}`}
+                  />
                 </HStack>
               ))}
             </VStack>

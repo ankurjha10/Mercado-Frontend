@@ -3,8 +3,10 @@
 import type { ComponentType, ReactNode, SVGProps } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import {
+  ArrowRightOnRectangleIcon,
   BuildingStorefrontIcon,
   ChartBarSquareIcon,
+  ChevronDownIcon,
   ClipboardDocumentListIcon,
   CubeIcon,
   MoonIcon,
@@ -14,20 +16,25 @@ import {
   UsersIcon,
 } from '@heroicons/react/24/outline'
 import { AppShell } from '@astryxdesign/core/AppShell'
+import { Avatar } from '@astryxdesign/core/Avatar'
 import { Button } from '@astryxdesign/core/Button'
+import {
+  DropdownMenu,
+  DropdownMenuDivider,
+  DropdownMenuItem,
+} from '@astryxdesign/core/DropdownMenu'
 import { Icon } from '@astryxdesign/core/Icon'
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { Link } from '@astryxdesign/core/Link'
-import { HStack, VStack } from '@astryxdesign/core/Layout'
+import { HStack } from '@astryxdesign/core/Layout'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { SideNav, SideNavItem, SideNavSection } from '@astryxdesign/core/SideNav'
-import { Text } from '@astryxdesign/core/Text'
 import { TopNav } from '@astryxdesign/core/TopNav'
 import { useThemeSettings } from '@/components/app-providers'
 import { useSession } from '@/lib/session'
 import type { Role } from '@/lib/types'
 import { RequireRole } from './require-role'
-import { WorkspaceSwitcher } from './workspace-switcher'
+import { MercadoBrandMark } from './storefront-header'
 
 type HeroIcon = ComponentType<SVGProps<SVGSVGElement>>
 
@@ -47,7 +54,7 @@ interface PortalConfig {
 
 export const SELLER_PORTAL: PortalConfig = {
   title: 'Seller Portal',
-  allowed: ['SELLER', 'ADMIN'],
+  allowed: ['SELLER'],
   home: '/seller',
   items: [
     { label: 'Overview', href: '/seller', icon: ChartBarSquareIcon, isActive: (p) => p === '/seller' },
@@ -78,7 +85,6 @@ export function PortalFrame({
   children: ReactNode
 }) {
   const pathname = usePathname()
-  const isCompact = useMediaQuery('(max-width: 719px)')
   const portal = area === 'seller' ? SELLER_PORTAL : ADMIN_PORTAL
 
   return (
@@ -87,8 +93,8 @@ export function PortalFrame({
         topNav={
           <TopNav
             heading={
-              <Link href={portal.home}>
-                <Text weight="semibold">{portal.title}</Text>
+              <Link href={portal.home} style={{ textDecoration: 'none' }}>
+                <MercadoBrandMark subtitle={portal.title} />
               </Link>
             }
             label={`${portal.title} navigation`}
@@ -97,13 +103,6 @@ export function PortalFrame({
         }
         sideNav={
           <SideNav>
-            {isCompact ? (
-              <SideNavSection title="Workspace">
-                <VStack paddingInline={2} paddingBlock={1}>
-                  <WorkspaceSwitcher />
-                </VStack>
-              </SideNavSection>
-            ) : null}
             <SideNavSection title="Manage">
               {portal.items.map((item) => (
                 <SideNavItem
@@ -128,30 +127,48 @@ export function PortalFrame({
 
 function PortalActions() {
   const router = useRouter()
-  const { signOut } = useSession()
+  const { session, signOut } = useSession()
   const { mode, setMode } = useThemeSettings()
-  const isCompact = useMediaQuery('(max-width: 719px)')
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
   const isDark = mode === 'dark' || (mode === 'system' && Boolean(prefersDark))
 
   return (
     <HStack gap={2} vAlign="center">
-      {isCompact ? null : <WorkspaceSwitcher />}
+      <Button label="Storefront" variant="ghost" href="/" />
       <IconButton
         label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         variant="ghost"
         icon={<Icon icon={isDark ? SunIcon : MoonIcon} />}
         onClick={() => setMode(isDark ? 'light' : 'dark')}
       />
-      <Button label="Storefront" variant="ghost" href="/" />
-      <Button
-        label="Sign out"
-        variant="ghost"
-        clickAction={() => {
-          signOut()
-          router.push('/')
-        }}
-      />
+      {session ? (
+        <DropdownMenu
+          alignment="end"
+          renderTrigger={(triggerProps) => (
+            <button
+              type="button"
+              className="mercado-avatar-trigger"
+              aria-label={`Account menu (${session.username})`}
+              {...triggerProps}
+            >
+              <Avatar name={session.username} size="xsm" tooltip={false} />
+              <Icon icon={ChevronDownIcon} size="sm" />
+            </button>
+          )}
+        >
+          <DropdownMenuItem label="My account" description={session.username} href="/account" />
+          <DropdownMenuDivider />
+          <DropdownMenuItem
+            label="Sign out"
+            icon={<Icon icon={ArrowRightOnRectangleIcon} />}
+            variant="destructive"
+            onClick={() => {
+              signOut()
+              router.push('/')
+            }}
+          />
+        </DropdownMenu>
+      ) : null}
     </HStack>
   )
 }

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { MinusIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
+import { Divider } from '@astryxdesign/core/Divider'
 import { Icon } from '@astryxdesign/core/Icon'
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { Link } from '@astryxdesign/core/Link'
@@ -54,7 +55,7 @@ export function CartLineItems({
               <ProductImage
                 src={item.product.productImage}
                 alt={item.product.productName}
-                size={isCompact ? 64 : 88}
+                size={isCompact ? 64 : 84}
               />
             </Link>
             <VStack gap={1} width="fill">
@@ -88,9 +89,7 @@ export function CartLineItems({
                     onClick={() => void handleQuantityChange(item, item.quantity + 1)}
                   />
                 </HStack>
-                <Text type="supporting" weight="semibold">
-                  {formatPrice(lineTotal)}
-                </Text>
+                <Text weight="semibold">{formatPrice(lineTotal)}</Text>
               </HStack>
             </VStack>
             <Button
@@ -118,13 +117,12 @@ export function CartSummaryCard({ subtotal, itemCount }: { subtotal: number; ite
           <Text color="secondary">{`Items (${itemCount})`}</Text>
           <Text>{formatPrice(subtotal)}</Text>
         </HStack>
+        <Divider />
         <HStack justify="between" vAlign="center">
-          <Text color="secondary">Shipping</Text>
-          <Text>Calculated at confirmation</Text>
-        </HStack>
-        <HStack justify="between" vAlign="center">
-          <Text weight="semibold">Estimated total</Text>
-          <Text weight="semibold">{formatPrice(subtotal)}</Text>
+          <Text weight="semibold">Total</Text>
+          <Text size="lg" weight="semibold">
+            {formatPrice(subtotal)}
+          </Text>
         </HStack>
       </VStack>
     </Card>

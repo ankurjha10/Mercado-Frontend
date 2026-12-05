@@ -8,7 +8,7 @@ import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Icon } from '@astryxdesign/core/Icon'
 import { Link } from '@astryxdesign/core/Link'
-import { HStack, VStack } from '@astryxdesign/core/Layout'
+import { HStack, StackItem, VStack } from '@astryxdesign/core/Layout'
 import { Pagination } from '@astryxdesign/core/Pagination'
 import { Selector } from '@astryxdesign/core/Selector'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
@@ -132,18 +132,20 @@ export function AdminProducts() {
       <Card padding={5}>
         <VStack gap={4}>
           <HStack gap={3} vAlign="end" wrap="wrap">
-            <TextInput
-              label="Search products"
-              isLabelHidden
-              placeholder="Search by product name"
-              value={query}
-              onChange={(value) => {
-                setQuery(value)
-                setPage(1)
-              }}
-              hasClear
-              width="fill"
-            />
+            <StackItem size="fill">
+              <TextInput
+                label="Search products"
+                isLabelHidden
+                placeholder="Search by product name"
+                value={query}
+                onChange={(value) => {
+                  setQuery(value)
+                  setPage(1)
+                }}
+                hasClear
+                width="fill"
+              />
+            </StackItem>
             <Selector
               label="Category"
               isLabelHidden

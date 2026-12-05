@@ -45,13 +45,6 @@ export function SellerOverview() {
 
       <VerificationBanner isVerified={profile?.isVerified} hasProfile={Boolean(profile)} />
       <ApiErrorBanner error={ordersError ?? productsError ?? (profileError?.isNotFound ? null : profileError)} />
-      {sellerProducts?.isCatalogFallback ? (
-        <Banner
-          status="info"
-          title="Showing marketplace catalog count"
-          description="Your backend does not expose a seller-scoped product endpoint yet, so Active products reflects the public catalog."
-        />
-      ) : null}
 
       <Grid columns={{ minWidth: 220 }} gap={4}>
         {isLoading ? (
@@ -133,9 +126,7 @@ export function VerificationBanner({
     )
   }
   if (isVerified) {
-    return (
-      <Banner status="success" title="Verified seller" description="Your store is verified and visible to customers." />
-    )
+    return null
   }
   return (
     <Banner

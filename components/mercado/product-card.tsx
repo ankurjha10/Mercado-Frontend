@@ -1,11 +1,9 @@
 'use client'
 
 import { ShoppingBagIcon } from '@heroicons/react/24/outline'
-import { Badge } from '@astryxdesign/core/Badge'
 import { Button } from '@astryxdesign/core/Button'
-import { Card } from '@astryxdesign/core/Card'
+import { ClickableCard } from '@astryxdesign/core/ClickableCard'
 import { Icon } from '@astryxdesign/core/Icon'
-import { Link } from '@astryxdesign/core/Link'
 import { VStack } from '@astryxdesign/core/Layout'
 import { Text } from '@astryxdesign/core/Text'
 import { useCartActions } from '@/lib/cart-actions'
@@ -18,27 +16,32 @@ export function ProductCard({ product }: { product: ProductSummary }) {
   const detailHref = `/products/${encodeURIComponent(product.productId)}`
 
   return (
-    <Card padding={3}>
-      <VStack gap={3}>
-        <Link href={detailHref} tabIndex={-1} aria-hidden="true">
-          <ProductImage src={product.productImage} alt="" />
-        </Link>
-        <VStack gap={1}>
-          <Badge label={product.productCategory} variant="neutral" />
-          <Link href={detailHref}>
+    <ClickableCard label={product.productName} href={detailHref} padding={3} height="100%">
+      <VStack gap={3} height="100%" justify="between">
+        <VStack gap={3}>
+          <ProductImage src={product.productImage} alt={product.productName} />
+          <VStack gap={1}>
+            <Text type="supporting" color="secondary" maxLines={1}>
+              {product.productCategory}
+            </Text>
             <Text weight="semibold" maxLines={2}>
               {product.productName}
             </Text>
-          </Link>
-          <Text weight="semibold">{formatPrice(product.productPrice)}</Text>
+          </VStack>
         </VStack>
-        <Button
-          label="Add to cart"
-          variant="secondary"
-          icon={<Icon icon={ShoppingBagIcon} />}
-          clickAction={() => addToCart(product.productId, product.productName)}
-        />
+        <VStack gap={2}>
+          <Text size="lg" weight="semibold">
+            {formatPrice(product.productPrice)}
+          </Text>
+          <Button
+            label="Add to cart"
+            variant="secondary"
+            width="fill"
+            icon={<Icon icon={ShoppingBagIcon} />}
+            clickAction={() => addToCart(product.productId, product.productName)}
+          />
+        </VStack>
       </VStack>
-    </Card>
+    </ClickableCard>
   )
 }
