@@ -1,46 +1,25 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { EnvelopeIcon, KeyIcon, PhoneIcon, UserIcon } from '@heroicons/react/24/outline'
-import { Banner } from '@astryxdesign/core/Banner'
-import { Button } from '@astryxdesign/core/Button'
-import { Card } from '@astryxdesign/core/Card'
-import { Divider } from '@astryxdesign/core/Divider'
-import { HStack, VStack } from '@astryxdesign/core/Layout'
-import { Link } from '@astryxdesign/core/Link'
-import { Selector } from '@astryxdesign/core/Selector'
+import { Store } from 'lucide-react'
 import { useToast } from '@astryxdesign/core/Toast'
-import { Heading, Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
-import { ALLOW_ADMIN_SIGNUP } from '@/lib/config'
+import { AuthSplitShell } from '@/components/mercado/auth-split-shell'
+import { SignUpCard, type SignUpFieldErrors, type SignUpFormValues } from '@/components/ui/sign-up'
 import { apiRequest, describeApiError } from '@/lib/api'
+import type { RegisterResponse } from '@/lib/types'
 import { PASSWORD_MIN_LENGTH, isEmail, isPhone, isUsername } from '@/lib/validation'
-import type { RegisterResponse, Role } from '@/lib/types'
-import { PasswordField } from './password-field'
 
-const ROLE_SELECT_OPTIONS: { value: Role; label: string }[] = [
-  { value: 'CUSTOMER', label: 'Customer: shop products' },
-  { value: 'SELLER', label: 'Seller: list products and fulfil orders' },
-  ...(ALLOW_ADMIN_SIGNUP ? [{ value: 'ADMIN' as const, label: 'Admin (internal testing)' }] : []),
-]
-
-interface FormValues {
-  name: string
-  username: string
-  email: string
-  password: string
-  phoneNumber: string
-  role: Role
+interface CreateAccountFormProps {
+  accountType?: 'CUSTOMER' | 'SELLER'
 }
 
-type FieldErrors = Partial<Record<keyof FormValues, string>>
-
-function validate(values: FormValues): FieldErrors {
-  const errors: FieldErrors = {}
+function validate(values: SignUpFormValues): SignUpFieldErrors {
+  const errors: SignUpFieldErrors = {}
   if (values.name.trim() === '') errors.name = 'Enter your full name.'
   if (!isUsername(values.username)) {
-    errors.username = 'Use 3 to 32 letters, numbers, dots, dashes, or underscores.'
+    errors.username = '3-32 letters, numbers, dots, dashes, or _.'
   }
   if (!isEmail(values.email)) errors.email = 'Enter a valid email address.'
   if (values.password.length < PASSWORD_MIN_LENGTH) {
@@ -50,30 +29,29 @@ function validate(values: FormValues): FieldErrors {
   return errors
 }
 
-export function CreateAccountForm() {
+export function CreateAccountForm({ accountType = 'CUSTOMER' }: CreateAccountFormProps) {
   const router = useRouter()
   const showToast = useToast()
-  const [values, setValues] = useState<FormValues>({
+  const isSeller = accountType === 'SELLER'
+
+  const [values, setValues] = useState<SignUpFormValues>({
     name: '',
     username: '',
     email: '',
-    password: '',
     phoneNumber: '',
-    role: 'CUSTOMER',
+    password: '',
   })
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const errors = hasAttemptedSubmit ? validate(values) : {}
+  const fieldErrors = hasAttemptedSubmit ? validate(values) : {}
 
-  function update<K extends keyof FormValues>(field: K) {
-    return (value: FormValues[K]) => setValues((current) => ({ ...current, [field]: value }))
-  }
-
-  function statusFor(field: keyof FormValues) {
-    const message = errors[field]
-    return message ? { type: 'error' as const, message } : undefined
+  function handleFieldChange<K extends keyof SignUpFormValues>(
+    field: K,
+    value: SignUpFormValues[K],
+  ) {
+    setValues((current) => ({ ...current, [field]: value }))
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -92,10 +70,14 @@ export function CreateAccountForm() {
           email: values.email.trim(),
           password: values.password,
           phoneNumber: values.phoneNumber.trim(),
-          role: values.role,
+          role: isSeller ? 'SELLER' : 'CUSTOMER',
         },
       })
-      showToast({ body: 'Account created. Sign in to start shopping.' })
+      showToast({
+        body: isSeller
+          ? 'Seller account created. Sign in to set up your store.'
+          : 'Customer account created. Sign in to start shopping.',
+      })
       router.push('/sign-in')
     } catch (error) {
       setFormError(describeApiError(error))
@@ -105,100 +87,62 @@ export function CreateAccountForm() {
   }
 
   return (
-    <Card padding={6} width="100%" maxWidth={480} elevation="med">
-      <form onSubmit={handleSubmit} noValidate>
-        <VStack gap={4}>
-          <VStack gap={1}>
-            <Heading level={1}>Create your account</Heading>
-            <Text type="supporting" color="secondary">
-              Join Mercado as a shopper or register your store as a seller.
-            </Text>
-          </VStack>
-
-          {formError ? (
-            <Banner status="error" title="We could not create your account" description={formError} />
-          ) : null}
-
-          <TextInput
-            label="Full name"
-            startIcon={UserIcon}
-            value={values.name}
-            onChange={update('name')}
-            status={statusFor('name')}
-            autoComplete="name"
-            isRequired
-            width="fill"
-          />
-          <TextInput
-            label="Username"
-            startIcon={UserIcon}
-            value={values.username}
-            onChange={update('username')}
-            status={statusFor('username')}
-            autoComplete="username"
-            isRequired
-            width="fill"
-          />
-          <TextInput
-            label="Email"
-            type="email"
-            startIcon={EnvelopeIcon}
-            value={values.email}
-            onChange={update('email')}
-            status={statusFor('email')}
-            autoComplete="email"
-            isRequired
-            width="fill"
-          />
-          <TextInput
-            label="Phone number"
-            type="text"
-            startIcon={PhoneIcon}
-            value={values.phoneNumber}
-            onChange={update('phoneNumber')}
-            status={statusFor('phoneNumber')}
-            autoComplete="tel"
-            isRequired
-            width="fill"
-          />
-          <PasswordField
-            label="Password"
-            startIcon={KeyIcon}
-            value={values.password}
-            onChange={update('password')}
-            status={statusFor('password')}
-            description={`At least ${PASSWORD_MIN_LENGTH} characters.`}
-            autoComplete="new-password"
-          />
-          <Selector
-            label="Account type"
-            options={ROLE_SELECT_OPTIONS}
-            value={values.role}
-            onChange={(value) => update('role')(value as Role)}
-            width="fill"
-          />
-
-          <Button type="submit" label="Create account" variant="primary" width="fill" isLoading={isSubmitting} />
-
-          <HStack gap={3} vAlign="center">
-            <Divider />
-            <Text type="supporting" color="secondary">
-              or
-            </Text>
-            <Divider />
-          </HStack>
-
-          <Button label="Sign in instead" variant="secondary" width="fill" href="/sign-in" />
-
-          <HStack justify="center">
-            <Link href="/">
-              <Text type="supporting" color="secondary">
-                Continue browsing storefront
-              </Text>
-            </Link>
-          </HStack>
-        </VStack>
-      </form>
-    </Card>
+    <AuthSplitShell
+      badge={isSeller ? 'Seller Onboarding' : 'Shopper Registration'}
+      headline={
+        isSeller
+          ? 'Launch your storefront and reach buyers across Mercado.'
+          : 'Curated goods from independent stores, delivered cleanly.'
+      }
+      subline={
+        isSeller
+          ? 'Create your seller account to publish listings, manage inventory, and fulfil customer orders.'
+          : 'Create your customer account to save favorites, check out fast, and follow every shipment.'
+      }
+    >
+      <SignUpCard
+        className="shadow-xl"
+        title={isSeller ? 'Become a Seller' : 'Create an account'}
+        description={
+          isSeller
+            ? 'Register your seller account to list products and manage orders.'
+            : 'Sign up as a customer to shop verified sellers across Mercado.'
+        }
+        submitLabel={isSeller ? 'Create seller account' : 'Create customer account'}
+        submittingLabel="Creating account..."
+        values={values}
+        fieldErrors={fieldErrors}
+        error={formError}
+        isSubmitting={isSubmitting}
+        onFieldChange={handleFieldChange}
+        onSubmitForm={handleSubmit}
+        footerExtra={
+          <div className="w-full space-y-2.5 text-center">
+            <p className="text-sm text-muted-foreground">
+              Already have an account?{' '}
+              <Link href="/sign-in" className="font-medium text-primary hover:underline">
+                Sign in
+              </Link>
+            </p>
+            {isSeller ? (
+              <p className="border-t pt-2.5 text-xs text-muted-foreground">
+                Looking to shop instead?{' '}
+                <Link href="/create-account" className="font-medium text-primary hover:underline">
+                  Create customer account
+                </Link>
+              </p>
+            ) : (
+              <div className="border-t pt-2.5 text-xs text-muted-foreground flex items-center justify-center gap-1.5">
+                <Store className="h-3.5 w-3.5 text-primary" />
+                <span>Want to sell on Mercado?</span>
+                <Link href="/become-seller" className="font-medium text-primary hover:underline">
+                  Become a Seller
+                </Link>
+              </div>
+            )}
+          </div>
+        }
+      />
+    </AuthSplitShell>
   )
 }

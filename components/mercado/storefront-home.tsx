@@ -290,7 +290,7 @@ export function StorefrontHome() {
                 {session?.role === 'SELLER' ? (
                   <Button label="Open Seller Portal" variant="primary" href="/seller" />
                 ) : (
-                  <Button label="Become a seller" variant="primary" href="/create-account" />
+                  <Button label="Become a seller" variant="primary" href="/become-seller" />
                 )}
               </HStack>
             </VStack>
@@ -450,7 +450,7 @@ export function StorefrontHome() {
                 </Text>
               </VStack>
             </HStack>
-            <Button label="Start selling" variant="primary" href="/create-account" />
+            <Button label="Start selling" variant="primary" href="/become-seller" />
           </HStack>
         </Card>
       ) : null}

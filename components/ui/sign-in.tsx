@@ -92,13 +92,13 @@ const AuthForm = React.forwardRef<HTMLDivElement, AuthFormProps>(
 
     return (
       <Card ref={ref} className={cn('w-full max-w-md mx-auto', className)} {...props}>
-        <CardHeader className="text-left">
+        <CardHeader className="text-left pb-4">
           <CardTitle className="text-2xl">{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="space-y-2">
+        <CardContent className="pb-4">
+          <div className="space-y-3">
+            <div className="space-y-1.5">
               <Label className="text-xs text-muted-foreground">Sign in with</Label>
               <div className="grid grid-cols-4 gap-2">
                 <Button
@@ -155,8 +155,8 @@ const AuthForm = React.forwardRef<HTMLDivElement, AuthFormProps>(
               </div>
             ) : null}
 
-            <form onSubmit={handleFormSubmit} className="space-y-4">
-              <div className="space-y-2">
+            <form onSubmit={handleFormSubmit} className="space-y-3">
+              <div className="space-y-1.5">
                 <Label htmlFor="email">Email or username</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -172,7 +172,7 @@ const AuthForm = React.forwardRef<HTMLDivElement, AuthFormProps>(
                   />
                 </div>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
                   <button
@@ -212,11 +212,11 @@ const AuthForm = React.forwardRef<HTMLDivElement, AuthFormProps>(
             </form>
           </div>
         </CardContent>
-        <CardFooter className="flex-col items-start space-y-4">
+        <CardFooter className="flex-col items-start space-y-3 pt-0">
           <Button
             type="button"
             variant="ghost"
-            className="w-full text-muted-foreground"
+            className="w-full h-9 text-muted-foreground"
             onClick={() => onEmailLink?.()}
             disabled={isSubmitting}
           >
