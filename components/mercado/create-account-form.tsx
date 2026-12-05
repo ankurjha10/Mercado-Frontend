@@ -2,9 +2,11 @@
 
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { EnvelopeIcon, KeyIcon, PhoneIcon, UserIcon } from '@heroicons/react/24/outline'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
+import { Divider } from '@astryxdesign/core/Divider'
 import { HStack, VStack } from '@astryxdesign/core/Layout'
 import { Link } from '@astryxdesign/core/Link'
 import { Selector } from '@astryxdesign/core/Selector'
@@ -103,90 +105,100 @@ export function CreateAccountForm() {
   }
 
   return (
-    <HStack justify="center">
-      <Card padding={6} width={480}>
-        <form onSubmit={handleSubmit} noValidate>
-          <VStack gap={5}>
-            <VStack gap={1}>
-              <Heading level={1}>Create account</Heading>
-              <Text type="supporting" color="secondary">
-                Choose how you want to use Mercado. You can always add a store later.
-              </Text>
-            </VStack>
-
-            {formError ? (
-              <Banner status="error" title="We could not create your account" description={formError} />
-            ) : null}
-
-            <TextInput
-              label="Full name"
-              value={values.name}
-              onChange={update('name')}
-              status={statusFor('name')}
-              autoComplete="name"
-              isRequired
-              width="fill"
-            />
-            <TextInput
-              label="Username"
-              value={values.username}
-              onChange={update('username')}
-              status={statusFor('username')}
-              autoComplete="username"
-              isRequired
-              width="fill"
-            />
-            <TextInput
-              label="Email"
-              type="email"
-              value={values.email}
-              onChange={update('email')}
-              status={statusFor('email')}
-              autoComplete="email"
-              isRequired
-              width="fill"
-            />
-            <TextInput
-              label="Phone number"
-              type="text"
-              value={values.phoneNumber}
-              onChange={update('phoneNumber')}
-              status={statusFor('phoneNumber')}
-              autoComplete="tel"
-              isRequired
-              width="fill"
-            />
-            <PasswordField
-              label="Password"
-              value={values.password}
-              onChange={update('password')}
-              status={statusFor('password')}
-              description={`At least ${PASSWORD_MIN_LENGTH} characters.`}
-              autoComplete="new-password"
-            />
-            <Selector
-              label="Account type"
-              options={ROLE_SELECT_OPTIONS}
-              value={values.role}
-              onChange={(value) => update('role')(value as Role)}
-              width="fill"
-            />
-
-            <Button type="submit" label="Create account" variant="primary" width="fill" isLoading={isSubmitting} />
-
-            <HStack gap={2} justify="center">
-              <Text type="supporting" color="secondary">
-                Already have an account?
-              </Text>
-              <Link href="/sign-in">
-                <Text type="supporting" weight="semibold">
-                  Sign in
-                </Text>
-              </Link>
-            </HStack>
+    <Card padding={6} width="100%" maxWidth={480} elevation="med">
+      <form onSubmit={handleSubmit} noValidate>
+        <VStack gap={4}>
+          <VStack gap={1}>
+            <Heading level={1}>Create your account</Heading>
+            <Text type="supporting" color="secondary">
+              Join Mercado as a shopper or register your store as a seller.
+            </Text>
           </VStack>
-        </form>
-      </Card>
-    </HStack>
+
+          {formError ? (
+            <Banner status="error" title="We could not create your account" description={formError} />
+          ) : null}
+
+          <TextInput
+            label="Full name"
+            startIcon={UserIcon}
+            value={values.name}
+            onChange={update('name')}
+            status={statusFor('name')}
+            autoComplete="name"
+            isRequired
+            width="fill"
+          />
+          <TextInput
+            label="Username"
+            startIcon={UserIcon}
+            value={values.username}
+            onChange={update('username')}
+            status={statusFor('username')}
+            autoComplete="username"
+            isRequired
+            width="fill"
+          />
+          <TextInput
+            label="Email"
+            type="email"
+            startIcon={EnvelopeIcon}
+            value={values.email}
+            onChange={update('email')}
+            status={statusFor('email')}
+            autoComplete="email"
+            isRequired
+            width="fill"
+          />
+          <TextInput
+            label="Phone number"
+            type="text"
+            startIcon={PhoneIcon}
+            value={values.phoneNumber}
+            onChange={update('phoneNumber')}
+            status={statusFor('phoneNumber')}
+            autoComplete="tel"
+            isRequired
+            width="fill"
+          />
+          <PasswordField
+            label="Password"
+            startIcon={KeyIcon}
+            value={values.password}
+            onChange={update('password')}
+            status={statusFor('password')}
+            description={`At least ${PASSWORD_MIN_LENGTH} characters.`}
+            autoComplete="new-password"
+          />
+          <Selector
+            label="Account type"
+            options={ROLE_SELECT_OPTIONS}
+            value={values.role}
+            onChange={(value) => update('role')(value as Role)}
+            width="fill"
+          />
+
+          <Button type="submit" label="Create account" variant="primary" width="fill" isLoading={isSubmitting} />
+
+          <HStack gap={3} vAlign="center">
+            <Divider />
+            <Text type="supporting" color="secondary">
+              or
+            </Text>
+            <Divider />
+          </HStack>
+
+          <Button label="Sign in instead" variant="secondary" width="fill" href="/sign-in" />
+
+          <HStack justify="center">
+            <Link href="/">
+              <Text type="supporting" color="secondary">
+                Continue browsing storefront
+              </Text>
+            </Link>
+          </HStack>
+        </VStack>
+      </form>
+    </Card>
   )
 }

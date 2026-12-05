@@ -8,7 +8,14 @@ import { Grid } from '@astryxdesign/core/Grid'
 import { HStack, VStack } from '@astryxdesign/core/Layout'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { Text } from '@astryxdesign/core/Text'
-import { useAdminSellers, useAdminUsers, useCategories, useProducts } from '@/lib/queries'
+import {
+  useAdminOrders,
+  useAdminReturns,
+  useAdminSellers,
+  useAdminUsers,
+  useCategories,
+  useProducts,
+} from '@/lib/queries'
 import { ApiErrorBanner } from '../api-error-banner'
 import { PageHeading } from '../page-heading'
 import { PortalStatCard } from '../portal-stat-card'
@@ -18,9 +25,14 @@ export function AdminOverview() {
   const sellers = useAdminSellers()
   const products = useProducts()
   const categories = useCategories()
+  const orders = useAdminOrders()
+  const returns = useAdminReturns()
 
-  const error = [users, sellers, products, categories].map((query) => query.error).find(Boolean)
-  const pendingSellers = (sellers.data ?? []).filter((seller) => !seller.isVerified)
+  const error = [users, sellers, products, categories, orders, returns]
+    .map((query) => query.error)
+    .find(Boolean)
+  const pendingSellers = (sellers.data ?? []).filter((seller) => !seller.verified)
+  const pendingReturns = (returns.data ?? []).filter((req) => req.status === 'PENDING')
 
   return (
     <VStack gap={6}>
@@ -47,6 +59,21 @@ export function AdminOverview() {
             value={pendingSellers.length}
             supporting="Waiting for review"
             href="/admin/sellers"
+          />
+        )}
+        {orders.isLoading ? (
+          <Skeleton height={124} />
+        ) : (
+          <PortalStatCard label="Total orders" value={orders.data?.length ?? 0} href="/admin/orders" />
+        )}
+        {returns.isLoading ? (
+          <Skeleton height={124} />
+        ) : (
+          <PortalStatCard
+            label="Pending returns"
+            value={pendingReturns.length}
+            supporting="Awaiting decision"
+            href="/admin/returns"
           />
         )}
         {products.isLoading ? (

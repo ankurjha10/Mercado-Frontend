@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { TrashIcon } from '@heroicons/react/24/outline'
 import { AlertDialog } from '@astryxdesign/core/AlertDialog'
+import { Badge, type BadgeVariant } from '@astryxdesign/core/Badge'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -17,7 +18,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useToast } from '@astryxdesign/core/Toast'
 import { describeApiError } from '@/lib/api'
-import { formatPrice } from '@/lib/format'
+import { formatPrice, getStockStatus, type StockStatus } from '@/lib/format'
 import { useCategories, useProducts } from '@/lib/queries'
 import { revalidateApi, useApiClient } from '@/lib/swr'
 import type { ProductSummary } from '@/lib/types'
@@ -29,6 +30,12 @@ type ProductRow = ProductSummary & Record<string, unknown>
 
 const ALL_CATEGORIES = 'all'
 const PAGE_SIZE = 15
+
+const STOCK_BADGE_VARIANT: Record<StockStatus, BadgeVariant> = {
+  'In Stock': 'success',
+  'Low Stock': 'warning',
+  'Out of Stock': 'error',
+}
 
 export function AdminProducts() {
   const { data: products, error, isLoading } = useProducts()
@@ -47,7 +54,9 @@ export function AdminProducts() {
       .filter(
         (product) =>
           (category === ALL_CATEGORIES || product.productCategory === category) &&
-          (needle === '' || product.productName.toLowerCase().includes(needle)),
+          (needle === '' ||
+            product.productName.toLowerCase().includes(needle) ||
+            (product.storeName ?? '').toLowerCase().includes(needle)),
       )
       .map((product) => ({ ...product }))
   }, [products, query, category])
@@ -64,7 +73,7 @@ export function AdminProducts() {
       {
         key: 'product',
         header: 'Product',
-        width: proportional(3, { minWidth: 220 }),
+        width: proportional(2.5, { minWidth: 210 }),
         renderCell: (item) => (
           <HStack gap={3} vAlign="center">
             <ProductImage src={item.productImage} alt="" size={44} />
@@ -75,22 +84,43 @@ export function AdminProducts() {
         ),
       },
       {
+        key: 'store',
+        header: 'Seller',
+        width: proportional(1.4, { minWidth: 140 }),
+        renderCell: (item) => <Text maxLines={1}>{item.storeName || '—'}</Text>,
+      },
+      {
         key: 'category',
         header: 'Category',
-        width: proportional(1.5, { minWidth: 130 }),
+        width: proportional(1.2, { minWidth: 120 }),
         renderCell: (item) => <Text>{item.productCategory}</Text>,
+      },
+      {
+        key: 'stock',
+        header: 'Stock',
+        width: pixel(130),
+        renderCell: (item) => {
+          if (item.productStock === undefined) return <Text>—</Text>
+          const status = getStockStatus(item.productStock)
+          return (
+            <Badge
+              label={`${item.productStock} · ${status}`}
+              variant={STOCK_BADGE_VARIANT[status]}
+            />
+          )
+        },
       },
       {
         key: 'price',
         header: 'Price',
-        width: pixel(120),
+        width: pixel(110),
         align: 'end',
         renderCell: (item) => <Text>{formatPrice(item.productPrice)}</Text>,
       },
       {
         key: 'actions',
         header: '',
-        width: pixel(150),
+        width: pixel(120),
         align: 'end',
         renderCell: (item) => (
           <Button
@@ -136,7 +166,7 @@ export function AdminProducts() {
               <TextInput
                 label="Search products"
                 isLabelHidden
-                placeholder="Search by product name"
+                placeholder="Search by product name or seller"
                 value={query}
                 onChange={(value) => {
                   setQuery(value)

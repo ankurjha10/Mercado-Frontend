@@ -91,6 +91,7 @@ export function StorefrontHome() {
   const { data: categories, error: categoriesError } = useCategories()
 
   const urlCategory = searchParams.get('category') || ALL_CATEGORIES
+  const urlSellerId = searchParams.get('sellerId') || ''
   const urlQuery = searchParams.get('q') || ''
   const urlSort = searchParams.get('sort')
   const urlPage = Math.max(1, Number.parseInt(searchParams.get('page') ?? '1', 10) || 1)
@@ -98,15 +99,19 @@ export function StorefrontHome() {
   const [sort, setSort] = useState<SortValue>(isSortValue(urlSort) ? urlSort : 'featured')
   const [page, setPage] = useState<number>(urlPage)
 
-  function syncUrl(next: { category?: string; q?: string; sort?: SortValue; page?: number }) {
+  function syncUrl(next: { category?: string; sellerId?: string; q?: string; sort?: SortValue; page?: number }) {
     const params = new URLSearchParams(searchParams.toString())
     const nextCategory = next.category ?? urlCategory
+    const nextSellerId = next.sellerId ?? urlSellerId
     const nextQuery = next.q ?? urlQuery
     const nextSort = next.sort ?? sort
     const nextPage = next.page ?? page
 
     if (nextCategory && nextCategory !== ALL_CATEGORIES) params.set('category', nextCategory)
     else params.delete('category')
+
+    if (nextSellerId.trim()) params.set('sellerId', nextSellerId.trim())
+    else params.delete('sellerId')
 
     if (nextQuery.trim()) params.set('q', nextQuery.trim())
     else params.delete('q')
@@ -140,12 +145,19 @@ export function StorefrontHome() {
     const matches = (products ?? []).filter(
       (product) =>
         (activeCategory === ALL_CATEGORIES || product.productCategory === activeCategory) &&
+        (urlSellerId === '' || product.sellerId === urlSellerId) &&
         (needle === '' ||
           product.productName.toLowerCase().includes(needle) ||
-          product.productCategory.toLowerCase().includes(needle)),
+          product.productCategory.toLowerCase().includes(needle) ||
+          (product.storeName ?? '').toLowerCase().includes(needle)),
     )
     return sortProducts(matches, sort)
-  }, [products, activeCategory, urlQuery, sort])
+  }, [products, activeCategory, urlSellerId, urlQuery, sort])
+
+  const filteredStoreName = useMemo(() => {
+    if (!urlSellerId) return null
+    return (products ?? []).find((p) => p.sellerId === urlSellerId)?.storeName ?? 'Selected store'
+  }, [products, urlSellerId])
 
   const categoryShowcases = useMemo(() => {
     if (!products || products.length === 0) return []
@@ -168,8 +180,9 @@ export function StorefrontHome() {
   const hasCatalog = (products?.length ?? 0) > 0
   const hasNoCatalog = !isLoading && !productsError && !hasCatalog
   const hasActiveSearch = urlQuery.trim() !== ''
-  const hasFilters = activeCategory !== ALL_CATEGORIES || hasActiveSearch || sort !== 'featured'
-  const showDiscoverySections = !hasActiveSearch && activeCategory === ALL_CATEGORIES
+  const hasFilters =
+    activeCategory !== ALL_CATEGORIES || urlSellerId !== '' || hasActiveSearch || sort !== 'featured'
+  const showDiscoverySections = !hasActiveSearch && !urlSellerId && activeCategory === ALL_CATEGORIES
 
   function handleCategoryChange(nextCategory: string) {
     setPage(1)
@@ -191,7 +204,7 @@ export function StorefrontHome() {
   function clearFilters() {
     setSort('featured')
     setPage(1)
-    syncUrl({ category: ALL_CATEGORIES, q: '', sort: 'featured', page: 1 })
+    syncUrl({ category: ALL_CATEGORIES, sellerId: '', q: '', sort: 'featured', page: 1 })
   }
 
   const primaryCategory = categoryNames[0]
@@ -322,9 +335,11 @@ export function StorefrontHome() {
               <Heading level={2} id="catalog-heading">
                 {hasActiveSearch
                   ? `Search results for "${urlQuery.trim()}"`
-                  : activeCategory === ALL_CATEGORIES
-                    ? 'All products'
-                    : activeCategory}
+                  : filteredStoreName
+                    ? `Products from ${filteredStoreName}`
+                    : activeCategory === ALL_CATEGORIES
+                      ? 'All products'
+                      : activeCategory}
               </Heading>
               <Text type="supporting" color="secondary" aria-live="polite">
                 {isLoading

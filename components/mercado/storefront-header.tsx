@@ -6,6 +6,7 @@ import {
   ArrowRightOnRectangleIcon,
   ChevronDownIcon,
   ClipboardDocumentListIcon,
+  HeartIcon,
   MagnifyingGlassIcon,
   MoonIcon,
   ShoppingBagIcon,
@@ -228,6 +229,11 @@ export function StorefrontHeader() {
                         label="My orders"
                         icon={<Icon icon={ClipboardDocumentListIcon} />}
                         href="/orders"
+                      />
+                      <DropdownMenuItem
+                        label="Wishlist"
+                        icon={<Icon icon={HeartIcon} />}
+                        href="/wishlist"
                       />
                       {isSeller ? (
                         <DropdownMenuItem label="Seller Dashboard" href="/seller" />

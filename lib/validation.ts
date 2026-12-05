@@ -29,4 +29,4 @@ export function isHttpUrl(value: string) {
   }
 }
 
-export const PASSWORD_MIN_LENGTH = 8
+export const PASSWORD_MIN_LENGTH = 6

@@ -34,7 +34,7 @@ export function useCartActions() {
       try {
         await request('/api/cart/add', {
           method: 'POST',
-          body: { userId: active.userId, productId, quantity },
+          body: { productId, quantity },
         })
         await revalidateApi('/api/cart')
         showToast({ body: `${productName} added to your cart.` })
@@ -50,10 +50,9 @@ export function useCartActions() {
       const active = requireSession()
       if (!active) return
       try {
-        await request(
-          `/api/cart/remove/${encodeURIComponent(active.userId)}/${encodeURIComponent(cartItemId)}`,
-          { method: 'DELETE' },
-        )
+        await request(`/api/cart/remove/${encodeURIComponent(cartItemId)}`, {
+          method: 'DELETE',
+        })
         await revalidateApi('/api/cart')
         showToast({ body: `${productName} removed from your cart.` })
       } catch (error) {
@@ -66,7 +65,7 @@ export function useCartActions() {
   const updateCartQuantity = useCallback(
     async (
       cartItemId: string,
-      productId: string,
+      _productId: string,
       productName: string,
       currentQuantity: number,
       nextQuantity: number,
@@ -79,29 +78,10 @@ export function useCartActions() {
       }
       if (nextQuantity === currentQuantity) return
       try {
-        if (nextQuantity > currentQuantity) {
-          await request('/api/cart/add', {
-            method: 'POST',
-            body: {
-              userId: active.userId,
-              productId,
-              quantity: nextQuantity - currentQuantity,
-            },
-          })
-        } else {
-          await request(
-            `/api/cart/remove/${encodeURIComponent(active.userId)}/${encodeURIComponent(cartItemId)}`,
-            { method: 'DELETE' },
-          )
-          await request('/api/cart/add', {
-            method: 'POST',
-            body: {
-              userId: active.userId,
-              productId,
-              quantity: nextQuantity,
-            },
-          })
-        }
+        await request(`/api/cart/items/${encodeURIComponent(cartItemId)}`, {
+          method: 'PATCH',
+          body: { quantity: nextQuantity },
+        })
         await revalidateApi('/api/cart')
       } catch (error) {
         await revalidateApi('/api/cart')
@@ -115,7 +95,7 @@ export function useCartActions() {
     const active = requireSession()
     if (!active) return
     try {
-      await request(`/api/cart/clear/${encodeURIComponent(active.userId)}`, {
+      await request('/api/cart/clear', {
         method: 'DELETE',
       })
       await revalidateApi('/api/cart')

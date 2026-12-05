@@ -47,12 +47,15 @@ function toValues(profile: SellerProfile | undefined): ProfileValues {
 function validate(values: ProfileValues): ProfileErrors {
   const errors: ProfileErrors = {}
   if (values.storeName.trim() === '') errors.storeName = 'Enter your store name.'
-  if (values.storeLogoUrl.trim() !== '' && !isHttpUrl(values.storeLogoUrl)) {
-    errors.storeLogoUrl = 'Enter a full http or https link to your logo.'
+  if (values.storeDescription.trim() === '') {
+    errors.storeDescription = 'Describe your store for shoppers.'
+  }
+  if (!isHttpUrl(values.storeLogoUrl)) {
+    errors.storeLogoUrl = 'Enter a full http or https link to your store logo.'
   }
   if (!isPhone(values.phoneNumber)) errors.phoneNumber = 'Enter a valid business phone number.'
-  if (values.gstNumber.trim() !== '' && !GST_PATTERN.test(values.gstNumber.trim())) {
-    errors.gstNumber = 'GST numbers have 15 letters or digits.'
+  if (!GST_PATTERN.test(values.gstNumber.trim())) {
+    errors.gstNumber = 'Enter a valid 15-character GST number.'
   }
   return errors
 }
@@ -84,14 +87,14 @@ export function SellerProfilePage() {
         actions={
           profile ? (
             <Badge
-              label={profile.isVerified ? 'Verified store' : 'Pending verification'}
-              variant={profile.isVerified ? 'success' : 'warning'}
+              label={profile.verified ? 'Verified store' : 'Pending verification'}
+              variant={profile.verified ? 'success' : 'warning'}
             />
           ) : undefined
         }
       />
       <ApiErrorBanner error={loadError} />
-      {profile ? <VerificationBanner isVerified={profile.isVerified} hasProfile /> : null}
+      {profile ? <VerificationBanner isVerified={profile.verified} hasProfile /> : null}
       <ProfileForm
         key={profile?.sellerId ?? 'new-profile'}
         profile={profile}
@@ -138,9 +141,9 @@ function ProfileForm({
     const body = {
       storeName: values.storeName.trim(),
       storeDescription: values.storeDescription.trim(),
-      storeLogoUrl: values.storeLogoUrl.trim() || null,
+      storeLogoUrl: values.storeLogoUrl.trim(),
       phoneNumber: values.phoneNumber.trim(),
-      gstNumber: values.gstNumber.trim(),
+      gstNumber: values.gstNumber.trim().toUpperCase(),
     }
 
     setIsSaving(true)
@@ -196,18 +199,20 @@ function ProfileForm({
             />
             <TextInput
               label="GST number"
-              description="Optional. Required for verification of Indian businesses."
+              description="15-character GSTIN required for seller verification."
               value={values.gstNumber}
               onChange={update('gstNumber')}
               status={statusFor('gstNumber')}
+              isRequired
               width="fill"
             />
             <TextInput
               label="Logo URL"
-              description="Link to a square image, at least 256 pixels wide."
+              description="Link to a square image (http or https)."
               value={values.storeLogoUrl}
               onChange={update('storeLogoUrl')}
               status={statusFor('storeLogoUrl')}
+              isRequired
               width="fill"
             />
           </Grid>
@@ -216,11 +221,21 @@ function ProfileForm({
             label="Store description"
             value={values.storeDescription}
             onChange={update('storeDescription')}
+            status={statusFor('storeDescription')}
             rows={4}
+            isRequired
           />
 
           <HStack gap={4} vAlign="center">
-            <ProductImage src={values.storeLogoUrl.trim() && isHttpUrl(values.storeLogoUrl) ? values.storeLogoUrl.trim() : null} alt={`${values.storeName || 'Store'} logo`} size={72} />
+            <ProductImage
+              src={
+                values.storeLogoUrl.trim() && isHttpUrl(values.storeLogoUrl)
+                  ? values.storeLogoUrl.trim()
+                  : null
+              }
+              alt={`${values.storeName || 'Store'} logo`}
+              size={72}
+            />
             <Text type="supporting" color="secondary">
               Logo preview updates as you type.
             </Text>

@@ -11,6 +11,8 @@ import {
   type ReactNode,
 } from 'react'
 import { flushSync } from 'react-dom'
+import { ThemeProvider as NextThemeProvider } from 'next-themes'
+import { useMediaQuery } from '@astryxdesign/core/hooks'
 import type { ThemeMode } from '@astryxdesign/core/theme'
 import { Providers } from '@/app/providers'
 import { themeCatalog, type ThemeName } from '@/app/theme-catalog'
@@ -79,6 +81,8 @@ export function useThemeSettings() {
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const mode = useSyncExternalStore(subscribeMode, readStoredMode, () => 'system' as ThemeMode)
+  const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
+  const resolvedMode = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode
   const themeName: ThemeName = 'neutral'
   const transitionTimer = useRef<number | undefined>(undefined)
   const lastPointer = useRef<{ x: number; y: number } | null>(null)
@@ -155,9 +159,11 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <ThemeSettingsContext.Provider value={settings}>
-      <Providers theme={themeCatalog[themeName]} mode={mode}>
-        {children}
-      </Providers>
+      <NextThemeProvider attribute="class" forcedTheme={resolvedMode} enableSystem={false}>
+        <Providers theme={themeCatalog[themeName]} mode={mode}>
+          {children}
+        </Providers>
+      </NextThemeProvider>
     </ThemeSettingsContext.Provider>
   )
 }

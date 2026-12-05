@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { AlertDialog } from '@astryxdesign/core/AlertDialog'
+import { Badge, type BadgeVariant } from '@astryxdesign/core/Badge'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
@@ -17,7 +18,7 @@ import { Text } from '@astryxdesign/core/Text'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { useToast } from '@astryxdesign/core/Toast'
 import { describeApiError } from '@/lib/api'
-import { formatPrice } from '@/lib/format'
+import { formatPrice, getStockStatus, type StockStatus } from '@/lib/format'
 import { useCategories, useSellerProducts } from '@/lib/queries'
 import { revalidateApi, useApiClient } from '@/lib/swr'
 import type { ProductSummary } from '@/lib/types'
@@ -31,8 +32,14 @@ type ProductRow = ProductSummary & Record<string, unknown>
 const ALL_CATEGORIES = 'all'
 const PAGE_SIZE = 15
 
+const STOCK_BADGE_VARIANT: Record<StockStatus, BadgeVariant> = {
+  'In Stock': 'success',
+  'Low Stock': 'warning',
+  'Out of Stock': 'error',
+}
+
 export function SellerProducts() {
-  const { data: sellerProducts, error, isLoading } = useSellerProducts()
+  const { data: products, error, isLoading } = useSellerProducts()
   const { data: categories } = useCategories()
   const { request } = useApiClient()
   const showToast = useToast()
@@ -45,8 +52,6 @@ export function SellerProducts() {
   })
   const [deleteTarget, setDeleteTarget] = useState<ProductRow | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
-
-  const products = sellerProducts?.products
 
   const rows = useMemo<ProductRow[]>(() => {
     const needle = query.trim().toLowerCase()
@@ -84,20 +89,35 @@ export function SellerProducts() {
       {
         key: 'category',
         header: 'Category',
-        width: proportional(1.5, { minWidth: 130 }),
+        width: proportional(1.4, { minWidth: 120 }),
         renderCell: (item) => <Text>{item.productCategory}</Text>,
+      },
+      {
+        key: 'stock',
+        header: 'Stock',
+        width: pixel(130),
+        renderCell: (item) => {
+          if (item.productStock === undefined) return <Text>—</Text>
+          const status = getStockStatus(item.productStock)
+          return (
+            <Badge
+              label={`${item.productStock} · ${status}`}
+              variant={STOCK_BADGE_VARIANT[status]}
+            />
+          )
+        },
       },
       {
         key: 'price',
         header: 'Price',
-        width: pixel(120),
+        width: pixel(110),
         align: 'end',
         renderCell: (item) => <Text>{formatPrice(item.productPrice)}</Text>,
       },
       {
         key: 'actions',
         header: 'Actions',
-        width: pixel(170),
+        width: pixel(160),
         align: 'end',
         renderCell: (item) => (
           <HStack gap={2} justify="end">
@@ -157,11 +177,6 @@ export function SellerProducts() {
 
       <Card padding={5}>
         <VStack gap={4}>
-          {sellerProducts?.isCatalogFallback ? (
-            <Text type="supporting" color="secondary">
-              Showing public catalog listings (no seller-scoped products endpoint on API yet).
-            </Text>
-          ) : null}
           <HStack gap={3} vAlign="end" wrap="wrap">
             <StackItem size="fill">
               <TextInput
@@ -231,6 +246,7 @@ export function SellerProducts() {
         description={`${deleteTarget?.productName ?? 'This product'} will be removed from the catalog. Existing orders keep their records.`}
         cancelLabel="Keep product"
         actionLabel="Delete product"
+        actionVariant="destructive"
         isActionLoading={isDeleting}
         onAction={deleteProduct}
       />

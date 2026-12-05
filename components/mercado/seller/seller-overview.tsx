@@ -27,10 +27,9 @@ function sumNetRevenue(orders: Order[]) {
 
 export function SellerOverview() {
   const { data: orders, error: ordersError, isLoading: isLoadingOrders } = useSellerOrders()
-  const { data: sellerProducts, error: productsError, isLoading: isLoadingProducts } = useSellerProducts()
+  const { data: products, error: productsError, isLoading: isLoadingProducts } = useSellerProducts()
   const { data: profile, error: profileError } = useSellerProfile()
   const isLoading = isLoadingOrders || isLoadingProducts
-  const products = sellerProducts?.products ?? []
   const recentOrders = [...(orders ?? [])]
     .sort((a, b) => new Date(b.placedAt).getTime() - new Date(a.placedAt).getTime())
     .slice(0, 5)
@@ -43,7 +42,7 @@ export function SellerOverview() {
         actions={<Button label="Add a product" variant="primary" href="/seller/products" />}
       />
 
-      <VerificationBanner isVerified={profile?.isVerified} hasProfile={Boolean(profile)} />
+      <VerificationBanner isVerified={profile?.verified} hasProfile={Boolean(profile)} />
       <ApiErrorBanner error={ordersError ?? productsError ?? (profileError?.isNotFound ? null : profileError)} />
 
       <Grid columns={{ minWidth: 220 }} gap={4}>
@@ -56,16 +55,27 @@ export function SellerOverview() {
               value={formatPrice(sumNetRevenue(orders ?? []))}
               supporting="Excludes cancelled and returned orders"
             />
-            <PortalStatCard label="Total orders" value={orders?.length ?? 0} supporting="All statuses" />
             <PortalStatCard
-              label={sellerProducts?.isCatalogFallback ? 'Catalog products' : 'Active products'}
-              value={products.length}
-              supporting={sellerProducts?.isCatalogFallback ? 'Marketplace-wide fallback' : 'Listed by your store'}
+              label="Total orders"
+              value={orders?.length ?? 0}
+              supporting="All statuses"
+              href="/seller/orders"
+            />
+            <PortalStatCard
+              label="Active products"
+              value={products?.length ?? 0}
+              supporting="Listed by your store"
+              href="/seller/products"
             />
             <PortalStatCard
               label="Verification status"
-              value={profile?.isVerified ? 'Verified' : profile ? 'Pending' : 'No store yet'}
-              supporting={profile?.isVerified ? 'Your store is visible to customers' : 'Complete your profile to get verified'}
+              value={profile?.verified ? 'Verified' : profile ? 'Pending' : 'No store yet'}
+              supporting={
+                profile?.verified
+                  ? 'Your store is visible to customers'
+                  : 'Complete your profile to get verified'
+              }
+              href="/seller/profile"
             />
           </>
         )}

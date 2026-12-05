@@ -4,6 +4,7 @@ import type { ComponentType, ReactNode, SVGProps } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import {
   ArrowRightOnRectangleIcon,
+  ArrowUturnLeftIcon,
   BuildingStorefrontIcon,
   ChartBarSquareIcon,
   ChevronDownIcon,
@@ -11,6 +12,7 @@ import {
   CubeIcon,
   MoonIcon,
   ShieldCheckIcon,
+  ShoppingBagIcon,
   SunIcon,
   TagIcon,
   UsersIcon,
@@ -72,6 +74,8 @@ export const ADMIN_PORTAL: PortalConfig = {
     { label: 'Overview', href: '/admin', icon: ChartBarSquareIcon, isActive: (p) => p === '/admin' },
     { label: 'Sellers', href: '/admin/sellers', icon: BuildingStorefrontIcon, isActive: (p) => p.startsWith('/admin/sellers') },
     { label: 'Users', href: '/admin/users', icon: UsersIcon, isActive: (p) => p.startsWith('/admin/users') },
+    { label: 'Orders', href: '/admin/orders', icon: ShoppingBagIcon, isActive: (p) => p.startsWith('/admin/orders') },
+    { label: 'Returns', href: '/admin/returns', icon: ArrowUturnLeftIcon, isActive: (p) => p.startsWith('/admin/returns') },
     { label: 'Categories', href: '/admin/categories', icon: TagIcon, isActive: (p) => p.startsWith('/admin/categories') },
     { label: 'Catalog moderation', href: '/admin/products', icon: ShieldCheckIcon, isActive: (p) => p.startsWith('/admin/products') },
   ],

@@ -37,6 +37,11 @@ export function StorefrontFrame({ children }: { children: ReactNode }) {
                   Shopping cart
                 </Text>
               </Link>
+              <Link href="/wishlist">
+                <Text type="supporting" color="secondary">
+                  Wishlist
+                </Text>
+              </Link>
               <Link href="/orders">
                 <Text type="supporting" color="secondary">
                   Track orders

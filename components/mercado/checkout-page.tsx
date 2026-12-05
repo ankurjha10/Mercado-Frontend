@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { TrashIcon } from '@heroicons/react/24/outline'
+import { PencilSquareIcon, PlusIcon, TrashIcon } from '@heroicons/react/24/outline'
+import { Badge } from '@astryxdesign/core/Badge'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Card } from '@astryxdesign/core/Card'
@@ -12,16 +13,14 @@ import { HStack, VStack } from '@astryxdesign/core/Layout'
 import { SelectableCard } from '@astryxdesign/core/SelectableCard'
 import { Skeleton } from '@astryxdesign/core/Skeleton'
 import { Heading, Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
 import { useToast } from '@astryxdesign/core/Toast'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
-import { useSavedAddresses } from '@/lib/addresses'
 import { describeApiError } from '@/lib/api'
-import { useCart } from '@/lib/queries'
+import { useAddresses, useCart } from '@/lib/queries'
 import { formatAddress, formatDateTime, formatPrice, shortOrderId } from '@/lib/format'
 import { revalidateApi, useApiClient } from '@/lib/swr'
-import { isUuid } from '@/lib/validation'
-import type { Order } from '@/lib/types'
+import type { Address, Order } from '@/lib/types'
+import { AddressFormDialog } from './address-form-dialog'
 import { ApiErrorBanner } from './api-error-banner'
 import { getCartTotal } from './cart-drawer'
 import { CartSummaryCard } from './cart-line-items'
@@ -29,14 +28,30 @@ import { OrderStatusBadge } from './order-status-badge'
 import { PageHeading } from './page-heading'
 import { ProductImage } from './product-image'
 
+function formatFullAddress(address: Address) {
+  return [
+    address.addressLine1,
+    address.addressLine2,
+    `${address.city}, ${address.state} ${address.postalCode}`,
+    address.country,
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
 export function CheckoutPage() {
-  const { data: cart, error: cartError, isLoading } = useCart()
-  const { addresses, saveAddress, removeAddress } = useSavedAddresses()
+  const { data: cart, error: cartError, isLoading: isLoadingCart } = useCart()
+  const {
+    data: addresses,
+    error: addressesError,
+    isLoading: isLoadingAddresses,
+  } = useAddresses()
   const isCompact = useMediaQuery('(max-width: 820px)')
-  const [addressId, setAddressId] = useState('')
-  const [addressLabel, setAddressLabel] = useState('')
-  const [showCustomEntry, setShowCustomEntry] = useState(false)
-  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false)
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null)
+  const [addressDialog, setAddressDialog] = useState<{ isOpen: boolean; address: Address | null }>({
+    isOpen: false,
+    address: null,
+  })
   const [placedOrder, setPlacedOrder] = useState<Order | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [isPlacing, setIsPlacing] = useState(false)
@@ -48,27 +63,37 @@ export function CheckoutPage() {
   const items = cart?.cartItems ?? []
   const subtotal = getCartTotal(items)
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0)
-  const effectiveAddressId = addressId || addresses[0]?.addressId || ''
-  const isCustomFormVisible = showCustomEntry || addresses.length === 0
-  const addressError =
-    hasAttemptedSubmit && !isUuid(effectiveAddressId)
-      ? 'Enter a valid address ID (a UUID).'
-      : undefined
+  const savedAddresses = addresses ?? []
+  const defaultAddress = savedAddresses.find((a) => a.default) ?? savedAddresses[0]
+  const effectiveAddressId =
+    savedAddresses.some((a) => a.addressId === selectedAddressId) && selectedAddressId
+      ? selectedAddressId
+      : (defaultAddress?.addressId ?? null)
+
+  async function deleteAddress(address: Address) {
+    try {
+      await request(`/api/address/${encodeURIComponent(address.addressId)}`, { method: 'DELETE' })
+      await revalidateApi('/api/address')
+      if (selectedAddressId === address.addressId) setSelectedAddressId(null)
+      showToast({ body: 'Address removed.' })
+    } catch (error) {
+      showToast({ body: describeApiError(error), type: 'error' })
+    }
+  }
 
   async function placeOrder() {
-    setHasAttemptedSubmit(true)
     setSubmitError(null)
-    if (!isUuid(effectiveAddressId) || items.length === 0) return
+    if (!effectiveAddressId || items.length === 0) {
+      setSubmitError('Select or add a shipping address before placing your order.')
+      return
+    }
 
     setIsPlacing(true)
     try {
-      const trimmedId = effectiveAddressId.trim()
       const order = await request<Order>('/api/orders/checkout', {
         method: 'POST',
-        body: { addressId: trimmedId },
+        body: { addressId: effectiveAddressId },
       })
-      const existing = addresses.find((item) => item.addressId === trimmedId)
-      saveAddress(trimmedId, addressLabel.trim() || existing?.label || 'Saved address')
       await Promise.all([revalidateApi('/api/cart'), revalidateApi('/api/orders')])
       setPlacedOrder(order)
       showToast({ body: `Order ${shortOrderId(order.orderId)} placed.` })
@@ -81,11 +106,13 @@ export function CheckoutPage() {
     }
   }
 
+  const isLoading = isLoadingCart || isLoadingAddresses
+
   return (
     <VStack gap={6}>
       <PageHeading title="Checkout" description="Confirm your shipping destination and place your order." />
 
-      <ApiErrorBanner error={cartError} />
+      <ApiErrorBanner error={cartError ?? addressesError} />
 
       {isLoading ? (
         <div
@@ -118,87 +145,76 @@ export function CheckoutPage() {
             <VStack gap={4}>
               <HStack justify="between" vAlign="center" wrap="wrap" gap={2}>
                 <Heading level={2}>Shipping address</Heading>
-                {addresses.length > 0 ? (
-                  <Button
-                    label={showCustomEntry ? 'Hide address form' : 'Use another address ID'}
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      const next = !showCustomEntry
-                      setShowCustomEntry(next)
-                      if (next) {
-                        setAddressId('')
-                        setAddressLabel('')
-                      }
-                    }}
-                  />
-                ) : null}
+                <Button
+                  label="Add address"
+                  variant="secondary"
+                  size="sm"
+                  icon={<Icon icon={PlusIcon} />}
+                  onClick={() => setAddressDialog({ isOpen: true, address: null })}
+                />
               </HStack>
 
-              {addresses.length > 0 ? (
-                <VStack gap={2}>
-                  {addresses.map((entry) => {
+              {savedAddresses.length === 0 ? (
+                <EmptyState
+                  title="No saved addresses"
+                  description="Add a delivery address to complete your checkout."
+                  actions={
+                    <Button
+                      label="Add shipping address"
+                      variant="primary"
+                      icon={<Icon icon={PlusIcon} />}
+                      onClick={() => setAddressDialog({ isOpen: true, address: null })}
+                    />
+                  }
+                  isCompact
+                />
+              ) : (
+                <VStack gap={3}>
+                  {savedAddresses.map((entry) => {
                     const isSelected = effectiveAddressId === entry.addressId
                     return (
                       <HStack key={entry.addressId} gap={2} vAlign="center">
                         <SelectableCard
-                          label={entry.label}
+                          label={`${entry.fullName}, ${entry.city}`}
                           isSelected={isSelected}
-                          onChange={() => {
-                            setAddressId(entry.addressId)
-                            setAddressLabel(entry.label)
-                            setShowCustomEntry(false)
-                          }}
-                          padding={3}
+                          onChange={() => setSelectedAddressId(entry.addressId)}
+                          padding={4}
                           width="100%"
                         >
-                          <VStack gap={0}>
-                            <Text weight="semibold">{entry.label}</Text>
-                            <Text type="supporting" color="secondary" maxLines={1}>
-                              {entry.addressId}
+                          <VStack gap={1}>
+                            <HStack gap={2} vAlign="center" wrap="wrap">
+                              <Text weight="semibold">{entry.fullName}</Text>
+                              {entry.default ? <Badge label="Default" variant="info" /> : null}
+                            </HStack>
+                            <Text type="supporting" color="secondary">
+                              {formatFullAddress(entry)}
+                            </Text>
+                            <Text type="supporting" color="secondary">
+                              {`Phone: ${entry.phoneNumber}`}
                             </Text>
                           </VStack>
                         </SelectableCard>
-                        <IconButton
-                          label={`Remove saved address ${entry.label}`}
-                          variant="ghost"
-                          size="sm"
-                          icon={<Icon icon={TrashIcon} />}
-                          onClick={() => {
-                            removeAddress(entry.addressId)
-                            if (addressId === entry.addressId) {
-                              setAddressId('')
-                              setAddressLabel('')
-                            }
-                          }}
-                        />
+                        <VStack gap={1}>
+                          <IconButton
+                            label={`Edit ${entry.fullName} address`}
+                            variant="ghost"
+                            size="sm"
+                            icon={<Icon icon={PencilSquareIcon} />}
+                            onClick={() => setAddressDialog({ isOpen: true, address: entry })}
+                          />
+                          <IconButton
+                            label={`Delete ${entry.fullName} address`}
+                            variant="ghost"
+                            size="sm"
+                            icon={<Icon icon={TrashIcon} />}
+                            onClick={() => void deleteAddress(entry)}
+                          />
+                        </VStack>
                       </HStack>
                     )
                   })}
                 </VStack>
-              ) : null}
-
-              {isCustomFormVisible ? (
-                <VStack gap={3}>
-                  <TextInput
-                    label="Address ID"
-                    description="Enter the UUID of a saved shipping address belonging to your account."
-                    value={addressId}
-                    onChange={setAddressId}
-                    status={addressError ? { type: 'error', message: addressError } : undefined}
-                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-                    isRequired
-                    width="fill"
-                  />
-                  <TextInput
-                    label="Nickname (optional)"
-                    value={addressLabel}
-                    onChange={setAddressLabel}
-                    placeholder="Home or Office"
-                    width="fill"
-                  />
-                </VStack>
-              ) : null}
+              )}
 
               {submitError ? (
                 <Banner status="error" title="We could not place your order" description={submitError} />
@@ -209,6 +225,7 @@ export function CheckoutPage() {
                 <Button
                   label="Place order"
                   variant="primary"
+                  isDisabled={!effectiveAddressId}
                   isLoading={isPlacing}
                   clickAction={placeOrder}
                 />
@@ -240,6 +257,13 @@ export function CheckoutPage() {
           </VStack>
         </div>
       )}
+
+      <AddressFormDialog
+        isOpen={addressDialog.isOpen}
+        address={addressDialog.address}
+        onClose={() => setAddressDialog({ isOpen: false, address: null })}
+        onSaved={(saved) => setSelectedAddressId(saved.addressId)}
+      />
     </VStack>
   )
 }
@@ -270,8 +294,8 @@ function OrderConfirmation({ order }: { order: Order }) {
             <Text>{formatAddress(order.shippingAddress)}</Text>
           </VStack>
           <VStack gap={3}>
-            {order.orderItems.map((item) => (
-              <HStack key={item.productId} gap={3} vAlign="center">
+            {order.orderItems.map((item, index) => (
+              <HStack key={`${item.productId}-${index}`} gap={3} vAlign="center">
                 <ProductImage src={item.productImage} alt={item.productName} size={56} />
                 <VStack gap={0} width="fill">
                   <Text weight="semibold" maxLines={1}>

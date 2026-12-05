@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type DragEvent, type FormEvent } from 'react'
-import { PhotoIcon } from '@heroicons/react/24/outline'
+import { PhotoIcon, TrashIcon } from '@heroicons/react/24/outline'
 import { Banner } from '@astryxdesign/core/Banner'
 import { Button } from '@astryxdesign/core/Button'
 import { Dialog, DialogHeader } from '@astryxdesign/core/Dialog'
@@ -9,6 +9,7 @@ import { Divider } from '@astryxdesign/core/Divider'
 import { EmptyState } from '@astryxdesign/core/EmptyState'
 import { Grid } from '@astryxdesign/core/Grid'
 import { Icon } from '@astryxdesign/core/Icon'
+import { IconButton } from '@astryxdesign/core/IconButton'
 import { HStack, VStack } from '@astryxdesign/core/Layout'
 import { NumberInput } from '@astryxdesign/core/NumberInput'
 import { Selector } from '@astryxdesign/core/Selector'
@@ -20,7 +21,7 @@ import { useToast } from '@astryxdesign/core/Toast'
 import { describeApiError } from '@/lib/api'
 import { useCategories, useProduct } from '@/lib/queries'
 import { revalidateApi, useApiClient } from '@/lib/swr'
-import type { Category, ProductDetail, UploadedImage } from '@/lib/types'
+import type { Category, ProductDetail, ProductImageItem } from '@/lib/types'
 import { ApiErrorBanner } from '../api-error-banner'
 import { ProductImage } from '../product-image'
 
@@ -32,26 +33,9 @@ interface ProductFormValues {
   productPrice: number | null
   productStock: number | null
   categoryId: string
-  productImage: string | null
-  publicId: string | null
 }
 
 type ProductFormErrors = Partial<Record<keyof ProductFormValues, string>>
-
-function normalizeUpload(raw: unknown): UploadedImage {
-  if (typeof raw === 'string' && raw.startsWith('http')) return { url: raw, publicId: null }
-  if (raw && typeof raw === 'object') {
-    const data = raw as Record<string, unknown>
-    const url = [data.url, data.secure_url, data.imageUrl, data.productImage].find(
-      (candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0,
-    )
-    const publicId = [data.publicId, data.public_id].find(
-      (candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0,
-    )
-    if (url) return { url, publicId: publicId ?? null }
-  }
-  throw new Error('The upload finished, but the server did not return an image URL.')
-}
 
 function validate(values: ProductFormValues): ProductFormErrors {
   const errors: ProductFormErrors = {}
@@ -142,10 +126,16 @@ function ProductForm({
     productDescription: initialProduct?.productDescription ?? '',
     productPrice: initialProduct?.productPrice ?? null,
     productStock: initialProduct?.productStock ?? null,
-    categoryId: categories.find((category) => category.categoryName === initialProduct?.categoryName)?.categoryId ?? '',
-    productImage: initialProduct?.productImage ?? null,
-    publicId: null,
+    categoryId:
+      initialProduct?.categoryId ??
+      categories.find((category) => category.categoryName === initialProduct?.categoryName)
+        ?.categoryId ??
+      '',
   }))
+  const [existingImages, setExistingImages] = useState<ProductImageItem[]>(
+    () => initialProduct?.images ?? [],
+  )
+  const [stagedFiles, setStagedFiles] = useState<File[]>([])
   const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
@@ -163,37 +153,76 @@ function ProductForm({
     return message ? { type: 'error' as const, message } : undefined
   }
 
-  async function uploadImage(file: File) {
-    if (!file.type.startsWith('image/')) {
-      showToast({ body: 'Choose an image file (JPG, PNG, or WebP).', type: 'error' })
-      return
+  function validateFiles(files: File[]) {
+    const valid: File[] = []
+    for (const file of files) {
+      if (!file.type.startsWith('image/')) {
+        showToast({ body: `${file.name}: Choose an image file (JPG, PNG, or WebP).`, type: 'error' })
+        continue
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        showToast({ body: `${file.name}: Images must be 5 MB or smaller.`, type: 'error' })
+        continue
+      }
+      valid.push(file)
     }
-    if (file.size > MAX_IMAGE_BYTES) {
-      showToast({ body: 'Images must be 5 MB or smaller.', type: 'error' })
-      return
-    }
+    return valid
+  }
+
+  async function uploadFilesToProduct(targetProductId: string, files: File[]) {
+    if (files.length === 0) return []
     const body = new FormData()
-    body.append('file', file)
-    setIsUploading(true)
-    try {
-      const uploaded = normalizeUpload(await request<unknown>('/api/products/test-upload', { method: 'POST', body }))
-      setValues((current) => ({ ...current, productImage: uploaded.url, publicId: uploaded.publicId }))
-      showToast({ body: 'Image uploaded.' })
-    } catch (error) {
-      showToast({ body: describeApiError(error), type: 'error' })
-    } finally {
-      setIsUploading(false)
+    for (const file of files) {
+      body.append('files', file)
+    }
+    return request<ProductImageItem[]>(
+      `/api/products/${encodeURIComponent(targetProductId)}/images`,
+      { method: 'POST', body },
+    )
+  }
+
+  async function handlePickedFiles(fileList: FileList | null) {
+    if (!fileList || fileList.length === 0) return
+    const valid = validateFiles(Array.from(fileList))
+    if (valid.length === 0) return
+
+    if (productId) {
+      setIsUploading(true)
+      try {
+        const uploaded = await uploadFilesToProduct(productId, valid)
+        setExistingImages((current) => [...current, ...uploaded])
+        await Promise.all([
+          revalidateApi(`/api/products/id/${encodeURIComponent(productId)}`),
+          revalidateApi('/api/products'),
+          revalidateApi('/api/seller/products'),
+        ])
+        showToast({
+          body: uploaded.length === 1 ? 'Image uploaded.' : `${uploaded.length} images uploaded.`,
+        })
+      } catch (error) {
+        showToast({ body: describeApiError(error), type: 'error' })
+      } finally {
+        setIsUploading(false)
+      }
+    } else {
+      setStagedFiles((current) => [...current, ...valid])
     }
   }
 
-  async function removeImage() {
+  async function deleteExistingImage(imageId: string) {
+    if (!productId) return
     try {
-      if (values.publicId) {
-        await request(`/api/products/delete-image?publicId=${encodeURIComponent(values.publicId)}`, {
-          method: 'DELETE',
-        })
-      }
-      setValues((current) => ({ ...current, productImage: null, publicId: null }))
+      await request(
+        `/api/products/${encodeURIComponent(productId)}/images/${encodeURIComponent(imageId)}`,
+        { method: 'DELETE' },
+      )
+      setExistingImages((current) => current.filter((img) => img.id !== imageId))
+      await Promise.all([
+        revalidateApi(`/api/products/id/${encodeURIComponent(productId)}`),
+        revalidateApi('/api/products'),
+        revalidateApi('/api/seller/products'),
+      ])
+      showToast({ body: 'Image removed.' })
     } catch (error) {
       showToast({ body: describeApiError(error), type: 'error' })
     }
@@ -202,8 +231,7 @@ function ProductForm({
   function handleDrop(event: DragEvent<HTMLButtonElement>) {
     event.preventDefault()
     setIsDragging(false)
-    const file = event.dataTransfer.files[0]
-    if (file) void uploadImage(file)
+    void handlePickedFiles(event.dataTransfer.files)
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -218,7 +246,6 @@ function ProductForm({
       productPrice: values.productPrice,
       productStock: values.productStock,
       categoryId: values.categoryId,
-      productImage: values.productImage,
     }
 
     setIsSaving(true)
@@ -226,7 +253,13 @@ function ProductForm({
       if (productId) {
         await request(`/api/products/id/${encodeURIComponent(productId)}`, { method: 'PATCH', body })
       } else {
-        await request('/api/products/add-product', { method: 'POST', body })
+        const created = await request<ProductDetail>('/api/products/add-product', {
+          method: 'POST',
+          body,
+        })
+        if (stagedFiles.length > 0 && created?.productId) {
+          await uploadFilesToProduct(created.productId, stagedFiles)
+        }
       }
       await Promise.all([revalidateApi('/api/products'), revalidateApi('/api/seller/products')])
       showToast({ body: productId ? 'Product updated.' : 'Product added to the catalog.' })
@@ -297,15 +330,15 @@ function ProductForm({
         <Divider />
 
         <VStack gap={3}>
-          <Text weight="semibold">Product image</Text>
+          <Text weight="semibold">Product images</Text>
           <input
             ref={fileInputRef}
             type="file"
             accept="image/*"
+            multiple
             hidden
             onChange={(event) => {
-              const file = event.target.files?.[0]
-              if (file) void uploadImage(file)
+              void handlePickedFiles(event.target.files)
               event.target.value = ''
             }}
           />
@@ -325,7 +358,7 @@ function ProductForm({
               alignItems: 'center',
               justifyContent: 'center',
               gap: 'var(--spacing-3)',
-              padding: 'var(--spacing-6)',
+              padding: 'var(--spacing-5)',
               borderRadius: 'var(--radius-container)',
               border: `1px dashed ${isDragging ? 'var(--color-border-emphasized)' : 'var(--color-border)'}`,
               background: 'var(--color-background-muted)',
@@ -337,15 +370,51 @@ function ProductForm({
           >
             <Icon icon={PhotoIcon} />
             <span>
-              {isUploading ? 'Uploading image…' : 'Drop an image here, or click to choose a file'}
+              {isUploading
+                ? 'Uploading images…'
+                : 'Drop images here, or click to choose files (up to 5 MB each)'}
             </span>
           </button>
 
-          {values.productImage ? (
-            <HStack gap={4} vAlign="center">
-              <ProductImage src={values.productImage} alt="Uploaded product preview" size={120} />
-              <Button label="Remove image" variant="ghost" clickAction={removeImage} />
+          {existingImages.length > 0 ? (
+            <HStack gap={3} wrap="wrap">
+              {existingImages.map((img) => (
+                <VStack key={img.id} gap={1} hAlign="center">
+                  <ProductImage src={img.imageUrl} alt="Product image" size={96} />
+                  <Button
+                    label="Remove"
+                    variant="ghost"
+                    size="sm"
+                    icon={<Icon icon={TrashIcon} />}
+                    clickAction={() => deleteExistingImage(img.id)}
+                  />
+                </VStack>
+              ))}
             </HStack>
+          ) : null}
+
+          {stagedFiles.length > 0 ? (
+            <VStack gap={2}>
+              <Text type="supporting" color="secondary">
+                {`${stagedFiles.length} ${stagedFiles.length === 1 ? 'image' : 'images'} ready to upload on save:`}
+              </Text>
+              {stagedFiles.map((file, index) => (
+                <HStack key={`${file.name}-${index}`} justify="between" vAlign="center" gap={2}>
+                  <Text type="supporting" maxLines={1}>
+                    {file.name}
+                  </Text>
+                  <IconButton
+                    label={`Remove ${file.name}`}
+                    variant="ghost"
+                    size="sm"
+                    icon={<Icon icon={TrashIcon} />}
+                    onClick={() =>
+                      setStagedFiles((current) => current.filter((_, i) => i !== index))
+                    }
+                  />
+                </HStack>
+              ))}
+            </VStack>
           ) : null}
         </VStack>
 

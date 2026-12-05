@@ -71,8 +71,8 @@ export function AdminSellers() {
     const needle = query.trim().toLowerCase()
     return (sellers ?? [])
       .filter((seller) => {
-        if (filter === 'pending') return !seller.isVerified
-        if (filter === 'verified') return seller.isVerified
+        if (filter === 'pending') return !seller.verified
+        if (filter === 'verified') return seller.verified
         return true
       })
       .filter((seller) => matchesSearch(seller, needle))
@@ -123,9 +123,9 @@ export function AdminSellers() {
       {
         key: 'status',
         header: 'Status',
-        width: pixel(170),
+        width: pixel(150),
         renderCell: (item) =>
-          item.isVerified ? (
+          item.verified ? (
             <Badge label="Verified" variant="success" />
           ) : (
             <Badge label="Pending" variant="warning" />
@@ -153,7 +153,7 @@ export function AdminSellers() {
 
   return (
     <VStack gap={6}>
-      <PageHeading title="Sellers" description="Review store details and verify sellers before they go live." />
+      <PageHeading title="Sellers" description="Review store details and verify or unverify sellers." />
 
       <ApiErrorBanner error={error} />
 
@@ -221,21 +221,28 @@ function SellerDetailDialog({ sellerId, onClose }: { sellerId: string | null; on
   const { data: seller, error, isLoading } = useAdminSeller(sellerId)
   const { request } = useApiClient()
   const showToast = useToast()
-  const [isConfirmOpen, setIsConfirmOpen] = useState(false)
-  const [isVerifying, setIsVerifying] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<'verify' | 'unverify' | null>(null)
+  const [isUpdating, setIsUpdating] = useState(false)
 
-  async function verifySeller() {
+  async function toggleVerification(action: 'verify' | 'unverify') {
     if (!sellerId) return
-    setIsVerifying(true)
+    setIsUpdating(true)
     try {
-      await request(`/api/admin/sellers/${encodeURIComponent(sellerId)}/verify`, { method: 'PATCH' })
+      await request(`/api/admin/sellers/${encodeURIComponent(sellerId)}/${action}`, {
+        method: 'PATCH',
+      })
       await revalidateApi('/api/admin/sellers')
-      showToast({ body: `${seller?.storeName ?? 'Seller'} is now verified.` })
-      setIsConfirmOpen(false)
-    } catch (error) {
-      showToast({ body: describeApiError(error), type: 'error' })
+      showToast({
+        body:
+          action === 'verify'
+            ? `${seller?.storeName ?? 'Seller'} is now verified.`
+            : `${seller?.storeName ?? 'Seller'} was unverified.`,
+      })
+      setConfirmAction(null)
+    } catch (updateError) {
+      showToast({ body: describeApiError(updateError), type: 'error' })
     } finally {
-      setIsVerifying(false)
+      setIsUpdating(false)
     }
   }
 
@@ -261,7 +268,7 @@ function SellerDetailDialog({ sellerId, onClose }: { sellerId: string | null; on
             <VStack gap={4}>
               <HStack justify="between" vAlign="center">
                 <Text color="secondary">Verification</Text>
-                {seller.isVerified ? (
+                {seller.verified ? (
                   <Badge label="Verified" variant="success" />
                 ) : (
                   <Badge label="Pending" variant="warning" />
@@ -280,8 +287,18 @@ function SellerDetailDialog({ sellerId, onClose }: { sellerId: string | null; on
                 </Text>
                 <Text>{seller.storeDescription || 'No description provided.'}</Text>
               </VStack>
-              {seller.isVerified ? null : (
-                <Button label="Verify seller" variant="primary" onClick={() => setIsConfirmOpen(true)} />
+              {seller.verified ? (
+                <Button
+                  label="Unverify seller"
+                  variant="destructive"
+                  onClick={() => setConfirmAction('unverify')}
+                />
+              ) : (
+                <Button
+                  label="Verify seller"
+                  variant="primary"
+                  onClick={() => setConfirmAction('verify')}
+                />
               )}
             </VStack>
           )}
@@ -289,14 +306,19 @@ function SellerDetailDialog({ sellerId, onClose }: { sellerId: string | null; on
       </Dialog>
 
       <AlertDialog
-        isOpen={isConfirmOpen}
-        onOpenChange={setIsConfirmOpen}
-        title="Verify this seller?"
-        description="Verified sellers appear to customers and can publish products. Confirm the GST details before continuing."
-        cancelLabel="Not yet"
-        actionLabel="Verify seller"
-        isActionLoading={isVerifying}
-        onAction={verifySeller}
+        isOpen={confirmAction !== null}
+        onOpenChange={(open) => !open && setConfirmAction(null)}
+        title={confirmAction === 'verify' ? 'Verify this seller?' : 'Unverify this seller?'}
+        description={
+          confirmAction === 'verify'
+            ? 'Verified sellers appear to customers and can publish products. Confirm the GST details before continuing.'
+            : 'Unverifying hides this store and prevents its listings from appearing in the marketplace.'
+        }
+        cancelLabel="Cancel"
+        actionLabel={confirmAction === 'verify' ? 'Verify seller' : 'Unverify seller'}
+        actionVariant={confirmAction === 'verify' ? 'primary' : 'destructive'}
+        isActionLoading={isUpdating}
+        onAction={() => confirmAction && void toggleVerification(confirmAction)}
       />
     </>
   )

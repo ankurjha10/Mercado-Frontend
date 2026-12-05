@@ -8,6 +8,7 @@ import { InputGroup } from '@astryxdesign/core/InputGroup'
 import { TextInput } from '@astryxdesign/core/TextInput'
 
 type FieldStatus = ComponentProps<typeof TextInput>['status']
+type StartIcon = ComponentProps<typeof TextInput>['startIcon']
 
 export function PasswordField({
   label,
@@ -16,6 +17,8 @@ export function PasswordField({
   status,
   autoComplete,
   description,
+  startIcon,
+  placeholder,
 }: {
   label: string
   value: string
@@ -23,6 +26,8 @@ export function PasswordField({
   status?: FieldStatus
   autoComplete: 'current-password' | 'new-password'
   description?: string
+  startIcon?: StartIcon
+  placeholder?: string
 }) {
   const [isVisible, setIsVisible] = useState(false)
 
@@ -40,6 +45,8 @@ export function PasswordField({
         type={isVisible ? 'text' : 'password'}
         value={value}
         onChange={onChange}
+        startIcon={startIcon}
+        placeholder={placeholder}
         autoComplete={autoComplete}
         isRequired
         width="fill"

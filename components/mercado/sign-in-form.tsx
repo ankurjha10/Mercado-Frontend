@@ -1,20 +1,14 @@
 'use client'
 
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Banner } from '@astryxdesign/core/Banner'
-import { Button } from '@astryxdesign/core/Button'
-import { Card } from '@astryxdesign/core/Card'
-import { HStack, VStack } from '@astryxdesign/core/Layout'
-import { Link } from '@astryxdesign/core/Link'
 import { useToast } from '@astryxdesign/core/Toast'
-import { Heading, Text } from '@astryxdesign/core/Text'
-import { TextInput } from '@astryxdesign/core/TextInput'
+import { AuthForm } from '@/components/ui/sign-in'
+import { roleHome } from '@/components/mercado/role-home'
 import { apiRequest, describeApiError } from '@/lib/api'
 import { normalizeRole, roleFromToken, useSession } from '@/lib/session'
 import type { LoginResponse, UserProfile } from '@/lib/types'
-import { PasswordField } from './password-field'
-import { roleHome } from './role-home'
 
 function safeNextPath(next: string | null) {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : null
@@ -24,31 +18,28 @@ export function SignInForm() {
   const router = useRouter()
   const showToast = useToast()
   const { signIn } = useSession()
-  const [identifier, setIdentifier] = useState('')
-  const [password, setPassword] = useState('')
-  const [hasAttemptedSubmit, setHasAttemptedSubmit] = useState(false)
+
   const [formError, setFormError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const identifierError =
-    hasAttemptedSubmit && identifier.trim() === '' ? 'Enter your username, email, or phone number.' : undefined
-  const passwordError = hasAttemptedSubmit && password === '' ? 'Enter your password.' : undefined
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    setHasAttemptedSubmit(true)
+  async function handleEmailSubmit(data: { email: string; password?: string }) {
+    const identifier = data.email.trim()
+    const password = data.password ?? ''
     setFormError(null)
-    if (identifier.trim() === '' || password === '') return
+    if (!identifier || !password) {
+      setFormError('Please enter your email or username and password.')
+      return
+    }
 
     setIsSubmitting(true)
     try {
       const result = await apiRequest<LoginResponse>('/api/auth/login', {
         method: 'POST',
-        body: { identifier: identifier.trim(), password },
+        body: { identifier, password },
       })
       let role = normalizeRole(result.role) ?? roleFromToken(result.token)
       let userId = result.id
-      let username = identifier.trim()
+      let username = identifier
       try {
         const profile = await apiRequest<UserProfile>('/api/profile', { token: result.token })
         role = normalizeRole(profile.role) ?? role
@@ -73,60 +64,42 @@ export function SignInForm() {
     }
   }
 
+  function handleSocialSignIn(provider: 'google' | 'microsoft' | 'apple' | 'sso') {
+    const label = provider === 'sso' ? 'SSO' : provider.charAt(0).toUpperCase() + provider.slice(1)
+    showToast({
+      body: `${label} sign-in is not configured on this server yet. Please sign in with your email and password.`,
+    })
+  }
+
+  function handleEmailLink() {
+    showToast({
+      body: 'Email sign-in links are not configured on this server yet. Please sign in with your password.',
+    })
+  }
+
+  function handleForgotPassword() {
+    showToast({
+      body: 'Self-service password reset is not available yet. Contact support for assistance.',
+    })
+  }
+
   return (
-    <HStack justify="center">
-      <Card padding={6} width={440}>
-        <form onSubmit={handleSubmit} noValidate>
-          <VStack gap={5}>
-            <VStack gap={1}>
-              <Heading level={1}>Sign in</Heading>
-              <Text type="supporting" color="secondary">
-                Use your username, email, or phone number.
-              </Text>
-            </VStack>
-
-            {formError ? (
-              <Banner status="error" title="Sign in failed" description={formError} />
-            ) : null}
-
-            <TextInput
-              label="Username, email, or phone"
-              value={identifier}
-              onChange={setIdentifier}
-              status={identifierError ? { type: 'error', message: identifierError } : undefined}
-              autoComplete="username"
-              isRequired
-              width="fill"
-            />
-            <PasswordField
-              label="Password"
-              value={password}
-              onChange={setPassword}
-              status={passwordError ? { type: 'error', message: passwordError } : undefined}
-              autoComplete="current-password"
-            />
-
-            <Button
-              type="submit"
-              label="Sign in"
-              variant="primary"
-              width="fill"
-              isLoading={isSubmitting}
-            />
-
-            <HStack gap={2} justify="center">
-              <Text type="supporting" color="secondary">
-                New to Mercado?
-              </Text>
-              <Link href="/create-account">
-                <Text type="supporting" weight="semibold">
-                  Create an account
-                </Text>
-              </Link>
-            </HStack>
-          </VStack>
-        </form>
-      </Card>
-    </HStack>
+    <AuthForm
+      className="shadow-xl"
+      error={formError}
+      isSubmitting={isSubmitting}
+      onEmailSubmit={handleEmailSubmit}
+      onSocialSignIn={handleSocialSignIn}
+      onEmailLink={handleEmailLink}
+      onForgotPassword={handleForgotPassword}
+      footerExtra={
+        <p className="text-sm text-muted-foreground text-center w-full">
+          New to Mercado?{' '}
+          <Link href="/create-account" className="font-medium text-primary hover:underline">
+            Create account
+          </Link>
+        </p>
+      }
+    />
   )
 }
