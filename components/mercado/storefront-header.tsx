@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
-import { usePathname, useRouter } from 'next/navigation'
+import { Suspense, useEffect, useState, type FormEvent } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
   ArrowRightOnRectangleIcon,
   ChevronDownIcon,
   ClipboardDocumentListIcon,
+  MagnifyingGlassIcon,
   MoonIcon,
   ShoppingBagIcon,
   SunIcon,
@@ -21,7 +22,8 @@ import {
 import { IconButton } from '@astryxdesign/core/IconButton'
 import { Icon } from '@astryxdesign/core/Icon'
 import { Link } from '@astryxdesign/core/Link'
-import { HStack } from '@astryxdesign/core/Layout'
+import { HStack, VStack } from '@astryxdesign/core/Layout'
+import { TextInput } from '@astryxdesign/core/TextInput'
 import { useMediaQuery } from '@astryxdesign/core/hooks'
 import { TopNav, TopNavItem } from '@astryxdesign/core/TopNav'
 import { useThemeSettings } from '@/components/app-providers'
@@ -67,6 +69,65 @@ export function MercadoBrandMark({ subtitle }: { subtitle?: string }) {
   )
 }
 
+function HeaderSearchBar({ isFullWidth = false }: { isFullWidth?: boolean }) {
+  const pathname = usePathname()
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const urlQuery = searchParams.get('q') ?? ''
+  const [draft, setDraft] = useState(urlQuery)
+
+  useEffect(() => {
+    setDraft(urlQuery)
+  }, [urlQuery])
+
+  function navigateSearch(nextValue: string) {
+    const params = pathname === '/' ? new URLSearchParams(searchParams.toString()) : new URLSearchParams()
+    if (nextValue.trim()) {
+      params.set('q', nextValue.trim())
+    } else {
+      params.delete('q')
+    }
+    params.delete('page')
+    const qs = params.toString()
+    const target = qs ? `/?${qs}` : '/'
+    if (pathname === '/') {
+      router.replace(target, { scroll: false })
+    } else {
+      router.push(target)
+    }
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    navigateSearch(draft)
+  }
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className={isFullWidth ? undefined : 'mercado-nav-search'}
+      style={isFullWidth ? { width: '100%' } : undefined}
+      role="search"
+    >
+      <TextInput
+        label="Search products and categories"
+        isLabelHidden
+        placeholder="Search products, categories…"
+        startIcon={MagnifyingGlassIcon}
+        value={draft}
+        onChange={(value) => {
+          setDraft(value)
+          if (pathname === '/') {
+            navigateSearch(value)
+          }
+        }}
+        hasClear
+        width="fill"
+      />
+    </form>
+  )
+}
+
 export function StorefrontHeader() {
   const pathname = usePathname()
   const router = useRouter()
@@ -82,23 +143,8 @@ export function StorefrontHeader() {
   const isAdmin = session?.role === 'ADMIN'
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)')
   const isDark = mode === 'dark' || (mode === 'system' && Boolean(prefersDark))
-  const isCompact = useMediaQuery('(max-width: 719px)')
+  const isCompact = useMediaQuery('(max-width: 859px)')
   const isShopActive = pathname === '/' || pathname.startsWith('/products')
-
-  const navItems = (
-    <HStack gap={1} vAlign="center">
-      <TopNavItem label="Shop" href="/" isSelected={isShopActive} />
-      {session ? (
-        <TopNavItem label="My Orders" href="/orders" isSelected={pathname.startsWith('/orders')} />
-      ) : null}
-      {isSeller ? (
-        <TopNavItem label="Seller Dashboard" href="/seller" isSelected={pathname.startsWith('/seller')} />
-      ) : null}
-      {isAdmin ? (
-        <TopNavItem label="Admin Dashboard" href="/admin" isSelected={pathname.startsWith('/admin')} />
-      ) : null}
-    </HStack>
-  )
 
   return (
     <>
@@ -111,9 +157,36 @@ export function StorefrontHeader() {
               </Link>
             }
             label="Main navigation"
-            centerContent={isCompact ? undefined : navItems}
+            centerContent={
+              isCompact ? undefined : (
+                <Suspense fallback={null}>
+                  <HeaderSearchBar />
+                </Suspense>
+              )
+            }
             endContent={
               <HStack gap={2} vAlign="center">
+                {!isCompact && session ? (
+                  <TopNavItem
+                    label="Orders"
+                    href="/orders"
+                    isSelected={pathname.startsWith('/orders')}
+                  />
+                ) : null}
+                {!isCompact && isSeller ? (
+                  <TopNavItem
+                    label="Seller"
+                    href="/seller"
+                    isSelected={pathname.startsWith('/seller')}
+                  />
+                ) : null}
+                {!isCompact && isAdmin ? (
+                  <TopNavItem
+                    label="Admin"
+                    href="/admin"
+                    isSelected={pathname.startsWith('/admin')}
+                  />
+                ) : null}
                 <IconButton
                   label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
                   variant="ghost"
@@ -186,28 +259,33 @@ export function StorefrontHeader() {
             }
           />
           {isCompact ? (
-            <HStack gap={2} wrap="wrap" paddingBlockEnd={2}>
-              <Button
-                label="Shop"
-                variant={isShopActive ? 'secondary' : 'ghost'}
-                size="sm"
-                href="/"
-              />
-              {session ? (
+            <VStack gap={2} paddingBlockEnd={3}>
+              <Suspense fallback={null}>
+                <HeaderSearchBar isFullWidth />
+              </Suspense>
+              <HStack gap={2} wrap="wrap">
                 <Button
-                  label="My Orders"
-                  variant={pathname.startsWith('/orders') ? 'secondary' : 'ghost'}
+                  label="Shop"
+                  variant={isShopActive ? 'secondary' : 'ghost'}
                   size="sm"
-                  href="/orders"
+                  href="/"
                 />
-              ) : null}
-              {isSeller ? (
-                <Button label="Seller Dashboard" variant="ghost" size="sm" href="/seller" />
-              ) : null}
-              {isAdmin ? (
-                <Button label="Admin Dashboard" variant="ghost" size="sm" href="/admin" />
-              ) : null}
-            </HStack>
+                {session ? (
+                  <Button
+                    label="My Orders"
+                    variant={pathname.startsWith('/orders') ? 'secondary' : 'ghost'}
+                    size="sm"
+                    href="/orders"
+                  />
+                ) : null}
+                {isSeller ? (
+                  <Button label="Seller" variant="ghost" size="sm" href="/seller" />
+                ) : null}
+                {isAdmin ? (
+                  <Button label="Admin" variant="ghost" size="sm" href="/admin" />
+                ) : null}
+              </HStack>
+            </VStack>
           ) : null}
         </div>
       </header>
