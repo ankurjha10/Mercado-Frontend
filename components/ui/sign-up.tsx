@@ -33,6 +33,7 @@ export interface SignUpFieldErrors {
 }
 
 export interface SignUpCardProps extends React.HTMLAttributes<HTMLDivElement> {
+  badge?: React.ReactNode
   title?: string
   description?: string
   submitLabel?: string
@@ -50,6 +51,7 @@ const SignUpCard = React.forwardRef<HTMLDivElement, SignUpCardProps>(
   (
     {
       className,
+      badge,
       title = 'Create an account',
       description = 'Create your Mercado shopper account to browse, save favorites, and order.',
       submitLabel = 'Create account',
@@ -70,6 +72,7 @@ const SignUpCard = React.forwardRef<HTMLDivElement, SignUpCardProps>(
     return (
       <Card ref={ref} className={cn('w-full max-w-md mx-auto', className)} {...props}>
         <CardHeader className="text-left pb-4">
+          {badge ? <div className="mb-1">{badge}</div> : null}
           <CardTitle className="text-2xl">{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </CardHeader>

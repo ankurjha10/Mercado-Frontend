@@ -5,7 +5,6 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Store } from 'lucide-react'
 import { useToast } from '@astryxdesign/core/Toast'
-import { AuthSplitShell } from '@/components/mercado/auth-split-shell'
 import { roleHome } from '@/components/mercado/role-home'
 import { AuthForm } from '@/components/ui/sign-in'
 import { apiRequest, describeApiError } from '@/lib/api'
@@ -86,37 +85,31 @@ export function SignInForm() {
   }
 
   return (
-    <AuthSplitShell
-      badge="Welcome back"
-      headline="Every verified storefront and order, in one place."
-      subline="Sign in to track active deliveries, manage your wishlist, or jump straight into your seller portal."
-    >
-      <AuthForm
-        className="shadow-xl"
-        error={formError}
-        isSubmitting={isSubmitting}
-        onEmailSubmit={handleEmailSubmit}
-        onSocialSignIn={handleSocialSignIn}
-        onEmailLink={handleEmailLink}
-        onForgotPassword={handleForgotPassword}
-        footerExtra={
-          <div className="w-full space-y-2.5 text-center">
-            <p className="text-sm text-muted-foreground">
-              New to Mercado?{' '}
-              <Link href="/create-account" className="font-medium text-primary hover:underline">
-                Create customer account
-              </Link>
-            </p>
-            <div className="border-t pt-2.5 text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-              <Store className="h-3.5 w-3.5 text-primary" />
-              <span>Selling on Mercado?</span>
-              <Link href="/become-seller" className="font-medium text-primary hover:underline">
-                Become a Seller
-              </Link>
-            </div>
+    <AuthForm
+      className="border-0 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]"
+      error={formError}
+      isSubmitting={isSubmitting}
+      onEmailSubmit={handleEmailSubmit}
+      onSocialSignIn={handleSocialSignIn}
+      onEmailLink={handleEmailLink}
+      onForgotPassword={handleForgotPassword}
+      footerExtra={
+        <div className="w-full space-y-2.5 text-center">
+          <p className="text-sm text-muted-foreground">
+            New to Mercado?{' '}
+            <Link href="/create-account" className="font-medium text-primary hover:underline">
+              Create customer account
+            </Link>
+          </p>
+          <div className="border-t border-border/60 pt-2.5 text-xs text-muted-foreground flex items-center justify-center gap-1.5">
+            <Store className="h-3.5 w-3.5 text-primary" />
+            <span>Selling on Mercado?</span>
+            <Link href="/become-seller" className="font-medium text-primary hover:underline">
+              Become a Seller
+            </Link>
           </div>
-        }
-      />
-    </AuthSplitShell>
+        </div>
+      }
+    />
   )
 }

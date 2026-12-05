@@ -79,6 +79,14 @@ html[data-theme='dark'] {
   --ring: 240 5% 84%;
 }
 
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-border);
+  }
+}
+
 @stylex;
 
 html,
@@ -116,6 +124,126 @@ html.theme-transition *::after {
 
 ::view-transition-new(root) {
   z-index: 1;
+}
+
+@keyframes auth-enter-right {
+  from {
+    opacity: 0;
+    transform: translate3d(28px, 0, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes auth-enter-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-28px, 0, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.auth-panel-enter-right {
+  animation: auth-enter-right 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.auth-panel-enter-left {
+  animation: auth-enter-left 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Rich text editor & storefront formatted description styles */
+.mercado-richtext {
+  color: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  word-break: break-word;
+}
+
+.mercado-richtext > * + * {
+  margin-top: 0.6rem;
+}
+
+.mercado-richtext h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.35;
+  margin-top: 1rem;
+  color: hsl(var(--foreground));
+}
+
+.mercado-richtext h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin-top: 0.85rem;
+  color: hsl(var(--foreground));
+}
+
+.mercado-richtext ul {
+  list-style-type: disc;
+  padding-left: 1.4rem;
+}
+
+.mercado-richtext ol {
+  list-style-type: decimal;
+  padding-left: 1.4rem;
+}
+
+.mercado-richtext li + li {
+  margin-top: 0.25rem;
+}
+
+.mercado-richtext blockquote {
+  border-left: 3px solid hsl(var(--border));
+  padding-left: 0.9rem;
+  color: hsl(var(--muted-foreground));
+  font-style: italic;
+}
+
+.mercado-richtext pre,
+.mercado-richtext code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85em;
+  background: hsl(var(--muted));
+  border-radius: 0.25rem;
+}
+
+.mercado-richtext code {
+  padding: 0.15rem 0.35rem;
+}
+
+.mercado-richtext pre {
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+}
+
+.mercado-richtext hr {
+  border: 0;
+  border-top: 1px solid hsl(var(--border));
+  margin-block: 1rem;
+}
+
+.mercado-richtext a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mercado-richtext .tiptap.ProseMirror:focus {
+  outline: none;
+}
+
+.mercado-richtext p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: hsl(var(--muted-foreground));
+  pointer-events: none;
+  height: 0;
 }
 
 body {

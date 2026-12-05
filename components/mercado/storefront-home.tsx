@@ -405,7 +405,7 @@ export function StorefrontHome() {
                   hasFilters && !hasNoCatalog ? (
                     <Button label="Clear filters" variant="secondary" onClick={clearFilters} />
                   ) : session?.role === 'SELLER' ? (
-                    <Button label="Add a product" variant="primary" href="/seller/products" />
+                    <Button label="Add a product" variant="primary" href="/seller/products/new" />
                   ) : (
                     <Button
                       label="Refresh catalog"

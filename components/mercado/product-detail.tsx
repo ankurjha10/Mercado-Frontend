@@ -32,6 +32,7 @@ import { describeApiError } from '@/lib/api'
 import { useCartActions } from '@/lib/cart-actions'
 import { formatDate, formatPrice, getStockStatus, type StockStatus } from '@/lib/format'
 import { useProduct, useProductReviews } from '@/lib/queries'
+import { isRichHtml, sanitizeRichHtml } from '@/lib/rich-text'
 import { useSession } from '@/lib/session'
 import { revalidateApi, useApiClient } from '@/lib/swr'
 import type { Review } from '@/lib/types'
@@ -197,7 +198,16 @@ export function ProductDetail({ productId }: { productId: string }) {
               ) : null}
             </VStack>
 
-            <Text color="secondary">{product.productDescription}</Text>
+            {isRichHtml(product.productDescription) ? (
+              <div
+                className="mercado-richtext text-muted-foreground"
+                dangerouslySetInnerHTML={{
+                  __html: sanitizeRichHtml(product.productDescription),
+                }}
+              />
+            ) : (
+              <Text color="secondary">{product.productDescription}</Text>
+            )}
 
             <Divider />
 

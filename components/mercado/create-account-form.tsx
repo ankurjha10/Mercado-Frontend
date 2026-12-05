@@ -3,9 +3,8 @@
 import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Store } from 'lucide-react'
+import { ShoppingBag, Store } from 'lucide-react'
 import { useToast } from '@astryxdesign/core/Toast'
-import { AuthSplitShell } from '@/components/mercado/auth-split-shell'
 import { SignUpCard, type SignUpFieldErrors, type SignUpFormValues } from '@/components/ui/sign-up'
 import { apiRequest, describeApiError } from '@/lib/api'
 import type { RegisterResponse } from '@/lib/types'
@@ -87,62 +86,65 @@ export function CreateAccountForm({ accountType = 'CUSTOMER' }: CreateAccountFor
   }
 
   return (
-    <AuthSplitShell
-      badge={isSeller ? 'Seller Onboarding' : 'Shopper Registration'}
-      headline={
+    <SignUpCard
+      className={
         isSeller
-          ? 'Launch your storefront and reach buyers across Mercado.'
-          : 'Curated goods from independent stores, delivered cleanly.'
+          ? 'border-0 ring-1 ring-emerald-500/25 shadow-[0_20px_50px_-15px_rgba(16,185,129,0.18)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.75)]'
+          : 'border-0 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.12)] dark:shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]'
       }
-      subline={
+      badge={
+        isSeller ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+            <Store className="h-3.5 w-3.5" />
+            Seller Partner Account
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary">
+            <ShoppingBag className="h-3.5 w-3.5" />
+            Customer Account
+          </span>
+        )
+      }
+      title={isSeller ? 'Become a Seller' : 'Create an account'}
+      description={
         isSeller
-          ? 'Create your seller account to publish listings, manage inventory, and fulfil customer orders.'
-          : 'Create your customer account to save favorites, check out fast, and follow every shipment.'
+          ? 'Register your seller account to list products and manage orders.'
+          : 'Sign up as a customer to shop verified sellers across Mercado.'
       }
-    >
-      <SignUpCard
-        className="shadow-xl"
-        title={isSeller ? 'Become a Seller' : 'Create an account'}
-        description={
-          isSeller
-            ? 'Register your seller account to list products and manage orders.'
-            : 'Sign up as a customer to shop verified sellers across Mercado.'
-        }
-        submitLabel={isSeller ? 'Create seller account' : 'Create customer account'}
-        submittingLabel="Creating account..."
-        values={values}
-        fieldErrors={fieldErrors}
-        error={formError}
-        isSubmitting={isSubmitting}
-        onFieldChange={handleFieldChange}
-        onSubmitForm={handleSubmit}
-        footerExtra={
-          <div className="w-full space-y-2.5 text-center">
-            <p className="text-sm text-muted-foreground">
-              Already have an account?{' '}
-              <Link href="/sign-in" className="font-medium text-primary hover:underline">
-                Sign in
+      submitLabel={isSeller ? 'Create seller account' : 'Create customer account'}
+      submittingLabel="Creating account..."
+      values={values}
+      fieldErrors={fieldErrors}
+      error={formError}
+      isSubmitting={isSubmitting}
+      onFieldChange={handleFieldChange}
+      onSubmitForm={handleSubmit}
+      footerExtra={
+        <div className="w-full space-y-2.5 text-center">
+          <p className="text-sm text-muted-foreground">
+            Already have an account?{' '}
+            <Link href="/sign-in" className="font-medium text-primary hover:underline">
+              Sign in
+            </Link>
+          </p>
+          {isSeller ? (
+            <p className="border-t border-border/60 pt-2.5 text-xs text-muted-foreground">
+              Looking to shop instead?{' '}
+              <Link href="/create-account" className="font-medium text-primary hover:underline">
+                Create customer account
               </Link>
             </p>
-            {isSeller ? (
-              <p className="border-t pt-2.5 text-xs text-muted-foreground">
-                Looking to shop instead?{' '}
-                <Link href="/create-account" className="font-medium text-primary hover:underline">
-                  Create customer account
-                </Link>
-              </p>
-            ) : (
-              <div className="border-t pt-2.5 text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-                <Store className="h-3.5 w-3.5 text-primary" />
-                <span>Want to sell on Mercado?</span>
-                <Link href="/become-seller" className="font-medium text-primary hover:underline">
-                  Become a Seller
-                </Link>
-              </div>
-            )}
-          </div>
-        }
-      />
-    </AuthSplitShell>
+          ) : (
+            <div className="border-t border-border/60 pt-2.5 text-xs text-muted-foreground flex items-center justify-center gap-1.5">
+              <Store className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Want to sell on Mercado?</span>
+              <Link href="/become-seller" className="font-medium text-primary hover:underline">
+                Become a Seller
+              </Link>
+            </div>
+          )}
+        </div>
+      }
+    />
   )
 }

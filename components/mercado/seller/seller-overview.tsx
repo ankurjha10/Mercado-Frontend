@@ -39,7 +39,7 @@ export function SellerOverview() {
       <PageHeading
         title="Seller overview"
         description="Revenue, orders, and catalog health for your store."
-        actions={<Button label="Add a product" variant="primary" href="/seller/products" />}
+        actions={<Button label="Add a product" variant="primary" href="/seller/products/new" />}
       />
 
       <VerificationBanner isVerified={profile?.verified} hasProfile={Boolean(profile)} />
