@@ -1,0 +1,13 @@
+packages:
+  - '.'
+
+pmOnFail: ignore
+
+minimumReleaseAgeExclude:
+  - '@next/*'
+  - next
+
+allowBuilds:
+  '@astryxdesign/cli': true
+  '@astryxdesign/core': true
+  'sharp': true
